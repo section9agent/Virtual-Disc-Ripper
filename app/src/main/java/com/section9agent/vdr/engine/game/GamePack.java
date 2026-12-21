@@ -18,9 +18,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Writes a Digi-Deck game music pack: a zip with pack.json, playlist.m3u8, the untouched game audio files
- * under files/ (as stored on the disc) and CD audio tracks under cdda/ as WAV (bit-exact samples).
- * XA files are copied with full 2352-byte sectors behind a RIFF "CDXA" header, the same way a PC copies them.
+ * Writes a plain zip of a game's music: the untouched audio files (same folders and names as on the disc)
+ * and CD audio tracks under "CD Audio/" as WAV (bit-exact samples). XA files are copied with full
+ * 2352-byte sectors behind a RIFF "CDXA" header, the same way a PC copies them.
  */
 public final class GamePack {
     private GamePack() {}
@@ -91,12 +91,6 @@ public final class GamePack {
             m3u.append(it.outName()).append('\n');
             zip.closeEntry();
         }
-        zip.putNextEntry(new ZipEntry("playlist.m3u8"));
-        zip.write(m3u.toString().getBytes(StandardCharsets.UTF_8));
-        zip.closeEntry();
-        zip.putNextEntry(new ZipEntry("pack.json"));
-        zip.write(json(r, sel, imageName, appVersion).getBytes(StandardCharsets.UTF_8));
-        zip.closeEntry();
         zip.finish();
         zip.flush();
     }

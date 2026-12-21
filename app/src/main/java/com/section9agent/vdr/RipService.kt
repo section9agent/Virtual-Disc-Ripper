@@ -131,8 +131,8 @@ class RipService : Service() {
         if (tree == null) { set(RipState.Done("Choose an output folder in Settings first", false)); return }
         if (scan == null || scan.items.none { it.selected }) { set(RipState.Done("Nothing selected", false)); return }
         cancelRequested.remove(d.id)
-        val name = "Game Music Packs/" + com.section9agent.vdr.engine.game.GamePack.suggestedName(scan, d.imageName)
-        set(RipState.Running(0f, "Packing…"))
+        val name = "Game Music/" + com.section9agent.vdr.engine.game.GamePack.suggestedName(scan, d.imageName)
+        set(RipState.Running(0f, "Zipping…"))
         var last = 0L
         try {
             val out = SafOutputFolder(this, tree)
@@ -145,7 +145,7 @@ class RipService : Service() {
                             if (now - last < 250) return
                             last = now
                             d.packState = RipState.Running(fraction, what)
-                            notify(notification("Packing ${scan.title}: $what", (fraction * 100).toInt(), false))
+                            notify(notification("Zipping ${scan.title}: $what", (fraction * 100).toInt(), false))
                         }
                         override fun cancelled() = cancelRequested.contains(d.id)
                     })
@@ -155,9 +155,9 @@ class RipService : Service() {
             set(RipState.Done(msg, true))
             notifyDone(msg)
         } catch (e: java.io.InterruptedIOException) {
-            set(RipState.Done("Packing cancelled", false))
+            set(RipState.Done("Zipping cancelled", false))
         } catch (e: Exception) {
-            set(RipState.Done("Packing failed: ${e.message}", false))
+            set(RipState.Done("Zipping failed: ${e.message}", false))
         }
     }
 

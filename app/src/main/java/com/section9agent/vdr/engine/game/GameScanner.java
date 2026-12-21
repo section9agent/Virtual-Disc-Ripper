@@ -40,8 +40,8 @@ public final class GameScanner {
         public int track;            // CD audio track number
         public boolean selected = true;
         public String outName() {
-            if (kind == Kind.CDDA) return String.format(Locale.ROOT, "cdda/Track %02d.wav", track);
-            return "files/" + path;
+            if (kind == Kind.CDDA) return String.format(Locale.ROOT, "CD Audio/Track %02d.wav", track);
+            return path; // same folders and names as on the disc
         }
         public String describe() {
             String sz = size >= 1 << 20 ? String.format(Locale.ROOT, "%.1f MB", size / 1048576.0) : (size / 1024) + " KB";

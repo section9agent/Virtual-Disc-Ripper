@@ -54,7 +54,7 @@ import com.section9agent.vdr.VdrApp
 import com.section9agent.vdr.engine.game.GameScanner
 import kotlinx.coroutines.launch
 
-/** Scans a mounted game disc for music and saves it as a Digi-Deck game music pack. */
+/** Scans a mounted game disc for music and saves it as a plain zip. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Unit) {
@@ -70,7 +70,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
             Spacer(Modifier.height(16.dp))
             Text("Game Music", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text("Mount a Sega CD, PlayStation, PlayStation 2 or Dreamcast image, then scan it here for music. " +
-                    "Everything found is saved, untouched, as a pack Digi-Deck can play.", color = Neon.Muted, fontSize = 14.sp)
+                    "Everything found is saved, untouched, in a zip Digi-Deck can play.", color = Neon.Muted, fontSize = 14.sp)
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = onGoLibrary) { Text("Library") }
@@ -156,12 +156,12 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                     Column(Modifier.padding(12.dp)) {
                         val n = d.gameSelected.count { it }
                         val bytes = scan.items.indices.filter { d.gameSelected.getOrElse(it) { false } }.sumOf { scan.items[it].size }
-                        Text("Pack: $n item(s), ${"%.1f".format(bytes / 1048576.0)} MB", fontWeight = FontWeight.Bold)
-                        Text("Files are kept exactly as on the disc (XA keeps its full sectors); CD audio tracks are saved as WAV. " +
-                                "Includes pack.json and playlist.m3u8 for Digi-Deck.", color = Neon.Muted, fontSize = 12.sp)
+                        Text("Zip: $n item(s), ${"%.1f".format(bytes / 1048576.0)} MB", fontWeight = FontWeight.Bold)
+                        Text("A plain zip: files keep their names and folders from the disc, unconverted (XA keeps its full sectors); " +
+                                "CD audio tracks go in a CD Audio folder as WAV.", color = Neon.Muted, fontSize = 12.sp)
                         val out = app.prefs.outputUri()
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Saves to: " + (out?.let { Saf.treeName(ctx, it) + " / Game Music Packs" } ?: "not chosen yet"),
+                            Text("Saves to: " + (out?.let { Saf.treeName(ctx, it) + " / Game Music" } ?: "not chosen yet"),
                                 color = if (out == null) Neon.Bad else Neon.Cyan, fontSize = 13.sp, modifier = Modifier.weight(1f))
                             TextButton(onClick = pickOut) { Text(if (out == null) "Choose" else "Change") }
                         }
@@ -177,7 +177,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                                 Button(onClick = { if (out == null) pickOut() else RipService.startPack(ctx, d) }, enabled = n > 0,
                                     modifier = Modifier.fillMaxWidth().height(52.dp).padding(top = 6.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Neon.Pink)) {
-                                    Text("Save Digi-Deck pack", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                    Text("Save music zip", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }

@@ -30,16 +30,15 @@ Every format is mapped onto real disc addresses (LBA), so the same disc gives th
 * Cue sheet and EAC-style log (CRC per track, AccurateRip results) next to the files
 * Rips run in a background service, so you can leave the app
 
-## Game Music (Digi-Deck packs)
+## Game Music
 
-The **Game Music** tab scans a mounted game disc (Sega CD, PlayStation, PlayStation 2, Dreamcast, and Saturn) and saves the music it finds as a zip pack for Digi-Deck:
+The **Game Music** tab scans a mounted game disc (Sega CD, PlayStation, PlayStation 2, Dreamcast, and Saturn) and saves the music it finds as a plain zip in `Game Music/`:
 
-* CD audio tracks → `cdda/Track NN.wav` (bit-exact samples)
-* Streamed audio files (ADX, AFS, AIX, HCA, ACB/AWB, VAG, VPK, ADS/SS2, XA, STR, PSS, SFD, …) → `files/<path on disc>`, **unconverted**, for playback through vgmstream
+* Streamed audio files (ADX, AFS, AIX, HCA, ACB/AWB, VAG, VPK, ADS/SS2, XA, STR, PSS, SFD, …) keep their names and folders from the disc, **unconverted**, for playback through vgmstream
 * PS1 XA files keep their full 2352-byte sectors behind a RIFF "CDXA" header, the same way a PC copies them (needs a raw image: bin/cue, CCD or CHD)
-* `pack.json` (format `digideck-gamepack` v1: system, title, serial, region, per-file kind/format/category/LBA) and `playlist.m3u8`
+* CD audio tracks go in `CD Audio/` as WAV (bit-exact samples)
 
-The Dreamcast GD-ROM file system (absolute sector numbers in the high-density area) is handled. Sequenced music (SEQ/VAB, HD/BD/SQ, MLT…) is counted but not packed; it needs PSF/PSF2/DSF rips.
+The Dreamcast GD-ROM file system (absolute sector numbers in the high-density area) is handled. Sequenced music (SEQ/VAB, HD/BD/SQ, MLT…) is counted but not included; it needs PSF/PSF2/DSF rips.
 
 ## Album info
 
