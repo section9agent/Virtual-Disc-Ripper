@@ -20,6 +20,7 @@ import com.section9agent.vdr.engine.Metadata
 import com.section9agent.vdr.engine.Ripper
 import com.section9agent.vdr.engine.Tags
 import com.section9agent.vdr.engine.Track
+import com.section9agent.vdr.engine.game.GameScanner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -77,6 +78,14 @@ class Drive(val id: Int, val letter: Char, val disc: Disc, val resolver: FileRes
 
     var ripState by mutableStateOf<RipState>(RipState.Idle)
     var swapped by mutableStateOf(false)
+
+    // Game music scan / pack
+    var gameScan by mutableStateOf<GameScanner.Result?>(null)
+    val gameSelected = mutableStateListOf<Boolean>()
+    var gameBusy by mutableStateOf(false)
+    var gameProgress by mutableStateOf(0f)
+    var gameMessage by mutableStateOf("")
+    var packState by mutableStateOf<RipState>(RipState.Idle)
 
     val title: String get() = albumTitle.ifBlank { imageName.substringBeforeLast('.') }
 
@@ -321,6 +330,29 @@ class DriveManager(private val app: VdrApp) {
             d.arReport = AccurateRip.Report().also { it.message = "AccurateRip check failed: ${e.message}" }
         } finally {
             d.arBusy = false
+        }
+    }
+
+    /** Looks through the disc for game music (CD audio + streamed audio files). */
+    suspend fun scanGame(d: Drive) {
+        d.gameBusy = true
+        d.gameProgress = 0f
+        d.gameMessage = "Scanning…"
+        try {
+            val r = withContext(Dispatchers.IO) {
+                GameScanner.scan(d.disc, object : GameScanner.Progress {
+                    override fun update(what: String, fraction: Float) { d.gameMessage = what; d.gameProgress = fraction }
+                    override fun cancelled() = false
+                })
+            }
+            d.gameScan = r
+            d.gameSelected.clear()
+            d.gameSelected.addAll(r.items.map { it.selected })
+            d.gameMessage = if (r.items.isEmpty()) "No game music found on this disc." else "${r.items.size} audio item(s) found in ${r.filesScanned} files"
+        } catch (e: Exception) {
+            d.gameMessage = "Scan failed: ${e.message}"
+        } finally {
+            d.gameBusy = false
         }
     }
 

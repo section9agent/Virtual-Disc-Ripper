@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -39,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.section9agent.vdr.ui.Backdrop
 import com.section9agent.vdr.ui.DrivesScreen
+import com.section9agent.vdr.ui.GameMusicScreen
 import com.section9agent.vdr.ui.LibraryScreen
 import com.section9agent.vdr.ui.Neon
 import com.section9agent.vdr.ui.SettingsScreen
@@ -93,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 try {
                     val d = app.drives.mount(name, res)
                     mounter.pending = null
-                    tab = 1
+                    if (tab != 2) tab = 1
                     if (app.prefs.autoLookup && d.disc.hasAudio()) launch { app.drives.lookup(d, autoApplyExact = true) }
                     if (app.prefs.autoAccurateRip && d.disc.hasAudio()) launch { app.drives.accurateRip(d) }
                 } catch (e: Exception) {
@@ -159,6 +161,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }, label = { Text("Drives") })
                         NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, colors = colors,
+                            icon = { Icon(Icons.Filled.SportsEsports, null) }, label = { Text("Game Music") })
+                        NavigationBarItem(selected = tab == 3, onClick = { tab = 3 }, colors = colors,
                             icon = { Icon(Icons.Filled.Settings, null) }, label = { Text("Settings") })
                     }
                 }
@@ -168,6 +172,7 @@ class MainActivity : ComponentActivity() {
                         0 -> LibraryScreen(app, onMount = { name, resolver -> tryMount(name, PickedResolver(this@MainActivity, resolver)) },
                             onOpenFiles = { openFiles.launch(arrayOf("*/*")) }, busy = mounter.busy)
                         1 -> DrivesScreen(app, onOpenFiles = { openFiles.launch(arrayOf("*/*")) }, onGoLibrary = { tab = 0 })
+                        2 -> GameMusicScreen(app, onOpenFiles = { openFiles.launch(arrayOf("*/*")) }, onGoLibrary = { tab = 0 })
                         else -> SettingsScreen(app, onCheckUpdate = {
                             scope.launch {
                                 val r = Updater.check()

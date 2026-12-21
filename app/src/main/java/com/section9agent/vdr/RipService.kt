@@ -43,7 +43,8 @@ class RipService : Service() {
             cancelRequested.add(intent.getIntExtra(EXTRA_DRIVE, -1))
             return START_NOT_STICKY
         }
-        if (id >= 0 && !queue.contains(id)) queue.add(id)
+        val key = if (intent?.action == ACTION_PACK) -id - 1 else id
+        if (id >= 0 && !queue.contains(key)) queue.add(key)
         if (!working) {
             working = true
             scope.launch { drain() }
@@ -56,10 +57,11 @@ class RipService : Service() {
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vdr:rip").apply { acquire(6 * 60 * 60 * 1000L) }
         try {
             while (true) {
-                val id = queue.poll() ?: break
+                val key = queue.poll() ?: break
                 val app = application as VdrApp
+                val id = if (key < 0) -key - 1 else key
                 val d = withContext(Dispatchers.Main) { app.drives.byId(id) } ?: continue
-                runRip(app, d)
+                if (key < 0) runPack(app, d) else runRip(app, d)
             }
         } finally {
             wake?.let { if (it.isHeld) it.release() }
@@ -120,6 +122,45 @@ class RipService : Service() {
         }
     }
 
+    private suspend fun runPack(app: VdrApp, d: Drive) {
+        val tree = app.prefs.outputUri()
+        val scan = withContext(Dispatchers.Main) {
+            d.gameScan?.also { r -> r.items.forEachIndexed { i, it -> it.selected = d.gameSelected.getOrElse(i) { it.selected } } }
+        }
+        suspend fun set(s: RipState) = withContext(Dispatchers.Main) { d.packState = s }
+        if (tree == null) { set(RipState.Done("Choose an output folder in Settings first", false)); return }
+        if (scan == null || scan.items.none { it.selected }) { set(RipState.Done("Nothing selected", false)); return }
+        cancelRequested.remove(d.id)
+        val name = "Game Music Packs/" + com.section9agent.vdr.engine.game.GamePack.suggestedName(scan, d.imageName)
+        set(RipState.Running(0f, "Packing…"))
+        var last = 0L
+        try {
+            val out = SafOutputFolder(this, tree)
+            out.create(name, "application/zip").use { f ->
+                val os = java.io.BufferedOutputStream(java.nio.channels.Channels.newOutputStream(f.channel()), 1 shl 16)
+                com.section9agent.vdr.engine.game.GamePack.write(d.disc, scan, d.imageName, BuildConfig.VERSION_NAME, os,
+                    object : com.section9agent.vdr.engine.game.GameScanner.Progress {
+                        override fun update(what: String, fraction: Float) {
+                            val now = System.currentTimeMillis()
+                            if (now - last < 250) return
+                            last = now
+                            d.packState = RipState.Running(fraction, what)
+                            notify(notification("Packing ${scan.title}: $what", (fraction * 100).toInt(), false))
+                        }
+                        override fun cancelled() = cancelRequested.contains(d.id)
+                    })
+                os.flush()
+            }
+            val msg = "Saved $name to ${out.describe()}"
+            set(RipState.Done(msg, true))
+            notifyDone(msg)
+        } catch (e: java.io.InterruptedIOException) {
+            set(RipState.Done("Packing cancelled", false))
+        } catch (e: Exception) {
+            set(RipState.Done("Packing failed: ${e.message}", false))
+        }
+    }
+
     private suspend fun setState(d: Drive, s: RipState) = withContext(Dispatchers.Main) { d.ripState = s }
 
     private fun notify(n: Notification) {
@@ -162,6 +203,7 @@ class RipService : Service() {
         const val NOTIF_DONE = 43
         const val EXTRA_DRIVE = "drive"
         const val ACTION_CANCEL = "cancel"
+        const val ACTION_PACK = "pack"
         val cancelRequested: MutableSet<Int> = java.util.Collections.synchronizedSet(HashSet())
 
         fun ensureChannel(ctx: Context) {
@@ -174,6 +216,11 @@ class RipService : Service() {
             d.ripState = RipState.Queued
             val i = Intent(ctx, RipService::class.java).putExtra(EXTRA_DRIVE, d.id)
             ctx.startForegroundService(i)
+        }
+
+        fun startPack(ctx: Context, d: Drive) {
+            d.packState = RipState.Queued
+            ctx.startForegroundService(Intent(ctx, RipService::class.java).setAction(ACTION_PACK).putExtra(EXTRA_DRIVE, d.id))
         }
 
         fun cancel(d: Drive) {
