@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.section9agent.vdr.Saf
-import com.section9agent.vdr.TreeResolver
+import com.section9agent.vdr.Storage
 import com.section9agent.vdr.VdrApp
 import com.section9agent.vdr.engine.FileResolver
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +71,7 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
     fun rescan(folder: String) {
         scope.launch {
             scanning = scanning + folder
-            val found = withContext(Dispatchers.IO) { runCatching { Saf.scan(ctx, Uri.parse(folder)) }.getOrDefault(emptyList()) }
+            val found = withContext(Dispatchers.IO) { runCatching { Storage.scan(ctx, folder) }.getOrDefault(emptyList()) }
             scanCache[folder] = found
             scanning = scanning - folder
         }
@@ -87,6 +87,20 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
             }
             rescan(s)
         }
+    }
+
+    val (allFiles, requestAllFiles) = rememberAllFilesAccess()
+    fun addPath(dir: java.io.File) {
+        val s = dir.absolutePath
+        if (s !in app.prefs.libraryFolders) {
+            app.prefs.libraryFolders = (app.prefs.libraryFolders + s).sorted()
+            app.prefs.save()
+        }
+        rescan(s)
+    }
+    // Rescan plain folders when access is turned on (they read as empty without it)
+    LaunchedEffect(allFiles) {
+        if (allFiles) for (f in app.prefs.libraryFolders) if (Storage.isPath(f) && scanCache[f].isNullOrEmpty()) rescan(f)
     }
 
     LaunchedEffect(app.prefs.libraryFolders) {
@@ -109,6 +123,29 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
                 }
             }
             if (busy) { Spacer(Modifier.size(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon.Pink) }
+            Spacer(Modifier.size(10.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Neon.SurfaceHi)) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("Downloads folder", fontWeight = FontWeight.Bold)
+                    if (!allFiles) {
+                        Text("Android's folder picker won't open Downloads. Turn on \"All files access\" for this app " +
+                                "(the switch opens in Android settings, then come back here).", color = Neon.Muted, fontSize = 13.sp)
+                        Spacer(Modifier.size(6.dp))
+                        Button(onClick = requestAllFiles, colors = ButtonDefaults.buttonColors(containerColor = Neon.Pink)) { Text("Allow all files access") }
+                    } else {
+                        val dl = Storage.downloads.absolutePath
+                        if (dl in app.prefs.libraryFolders) Text("Downloads is in your library ✓", color = Neon.Good, fontSize = 13.sp)
+                        else {
+                            Text("All files access is on.", color = Neon.Good, fontSize = 13.sp)
+                            Spacer(Modifier.size(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { addPath(Storage.downloads) }, colors = ButtonDefaults.buttonColors(containerColor = Neon.Blue)) { Text("Add Downloads") }
+                                OutlinedButton(onClick = { addPath(Storage.root) }) { Text("Whole phone storage") }
+                            }
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.size(4.dp))
             Text("Supports CUE (BIN/WAV/FLAC), CCD/IMG, MDS/MDF, NRG, CDI, TOC, GDI, CHD, ISO and BIN/IMG.",
                 color = Neon.Muted, fontSize = 12.sp)
@@ -123,26 +160,29 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
             }
         }
         for (folder in app.prefs.libraryFolders) {
+            val isPath = Storage.isPath(folder)
             val uri = Uri.parse(folder)
             val images = scanCache[folder]
             item(key = "h$folder") {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Icon(Icons.Filled.Folder, null, tint = Neon.Cyan)
                     Spacer(Modifier.width(8.dp))
-                    Text(Saf.treeName(ctx, uri), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text(Storage.label(ctx, folder), fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     if (folder in scanning) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     IconButton(onClick = { rescan(folder) }) { Icon(Icons.Filled.Refresh, "Rescan") }
                     IconButton(onClick = {
                         app.prefs.libraryFolders = app.prefs.libraryFolders - folder
                         app.prefs.save()
                         scanCache.remove(folder)
-                        runCatching { ctx.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                        if (!isPath) runCatching { ctx.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     }) { Icon(Icons.Filled.Close, "Remove folder") }
                 }
-                if (images != null && images.isEmpty()) Text("No disc images found here.", color = Neon.Muted, fontSize = 13.sp)
+                if (images != null && images.isEmpty())
+                    Text(if (isPath && !allFiles) "Turn on all files access to read this folder." else "No disc images found here.",
+                        color = Neon.Muted, fontSize = 13.sp)
             }
             if (images != null) items(images, key = { folder + it.folderDocId + it.name }) { img ->
-                ImageCard(img) { onMount(img.name, TreeResolver(ctx, img.treeUri, img.folderDocId)) }
+                ImageCard(img) { onMount(img.name, Storage.resolver(ctx, img)) }
             }
         }
     }

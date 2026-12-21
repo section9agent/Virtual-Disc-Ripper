@@ -159,9 +159,9 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                         Text("Zip: $n item(s), ${"%.1f".format(bytes / 1048576.0)} MB", fontWeight = FontWeight.Bold)
                         Text("A plain zip: files keep their names and folders from the disc, unconverted (XA keeps its full sectors); " +
                                 "CD audio tracks go in a CD Audio folder as WAV.", color = Neon.Muted, fontSize = 12.sp)
-                        val out = app.prefs.outputUri()
+                        val out = app.prefs.outputTree
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Saves to: " + (out?.let { Saf.treeName(ctx, it) + " / Game Music" } ?: "not chosen yet"),
+                            Text("Saves to: " + (out?.let { com.section9agent.vdr.Storage.label(ctx, it) + " / Game Music" } ?: "not chosen yet"),
                                 color = if (out == null) Neon.Bad else Neon.Cyan, fontSize = 13.sp, modifier = Modifier.weight(1f))
                             TextButton(onClick = pickOut) { Text(if (out == null) "Choose" else "Change") }
                         }

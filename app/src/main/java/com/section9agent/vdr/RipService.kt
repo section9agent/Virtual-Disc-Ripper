@@ -73,7 +73,7 @@ class RipService : Service() {
 
     private suspend fun runRip(app: VdrApp, d: Drive) {
         val prefs = app.prefs
-        val tree = prefs.outputUri()
+        val tree = prefs.outputTree
         if (tree == null) {
             setState(d, RipState.Done("Choose an output folder in Settings first", false))
             return
@@ -89,7 +89,7 @@ class RipService : Service() {
         setState(d, RipState.Running(0f, "Starting…"))
         var lastUpdate = 0L
         try {
-            val out = SafOutputFolder(this, tree)
+            val out = Storage.outputFolder(this, tree)
             job.run(out, object : Ripper.Listener {
                 override fun progress(done: Long, total: Long) {
                     val now = System.currentTimeMillis()
@@ -123,7 +123,7 @@ class RipService : Service() {
     }
 
     private suspend fun runPack(app: VdrApp, d: Drive) {
-        val tree = app.prefs.outputUri()
+        val tree = app.prefs.outputTree
         val scan = withContext(Dispatchers.Main) {
             d.gameScan?.also { r -> r.items.forEachIndexed { i, item -> item.selected = d.gameSelected.getOrElse(i) { item.selected } } }
         }
@@ -135,7 +135,7 @@ class RipService : Service() {
         set(RipState.Running(0f, "Zipping…"))
         var last = 0L
         try {
-            val out = SafOutputFolder(this, tree)
+            val out = Storage.outputFolder(this, tree)
             out.create(name, "application/zip").use { f ->
                 val os = java.io.BufferedOutputStream(java.nio.channels.Channels.newOutputStream(f.channel()), 1 shl 16)
                 com.section9agent.vdr.engine.game.GamePack.write(d.disc, scan, d.imageName, BuildConfig.VERSION_NAME, os,

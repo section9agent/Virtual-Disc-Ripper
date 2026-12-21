@@ -312,9 +312,9 @@ private fun RipPanel(app: VdrApp, d: Drive) {
             }
             Text("$gapText · hidden track ${if (p.ripHtoa) "on" else "off"} · cue ${if (p.writeCue) "on" else "off"} · log ${if (p.writeLog) "on" else "off"}",
                 color = Neon.Muted, fontSize = 12.sp)
-            val out = p.outputUri()
+            val out = p.outputTree
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                Text("Save to: " + (out?.let { Saf.treeName(ctx, it) } ?: "not chosen yet"), color = if (out == null) Neon.Bad else Neon.Cyan,
+                Text("Save to: " + (out?.let { com.section9agent.vdr.Storage.label(ctx, it) } ?: "not chosen yet"), color = if (out == null) Neon.Bad else Neon.Cyan,
                     fontSize = 13.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = outFolder) { Text(if (out == null) "Choose" else "Change") }
             }

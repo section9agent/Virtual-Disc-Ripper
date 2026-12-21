@@ -31,7 +31,8 @@ object Saf {
     data class Child(val name: String, val docId: String, val isDir: Boolean, val size: Long)
 
     /** A disc image found in a library folder. */
-    data class FoundImage(val name: String, val treeUri: Uri, val folderDocId: String, val folderPath: String, val size: Long)
+    /** A disc image found in a library folder: either inside a SAF tree, or in a real directory (dir). */
+    data class FoundImage(val name: String, val treeUri: Uri?, val folderDocId: String?, val dir: File?, val folderPath: String, val size: Long)
 
     fun treeRootDocId(treeUri: Uri): String = DocumentsContract.getTreeDocumentId(treeUri)
 
@@ -68,7 +69,7 @@ object Saf {
             val entries = ImageOpener.libraryEntries(files.map { it.name })
             for (e in entries) {
                 val f = files.first { it.name == e }
-                found.add(FoundImage(f.name, treeUri, docId, path, f.size))
+                found.add(FoundImage(f.name, treeUri, docId, null, path, f.size))
             }
             if (depth < maxDepth) for (k in kids.filter { it.isDir }.sortedBy { it.name.lowercase(Locale.ROOT) })
                 walk(k.docId, if (path.isEmpty()) k.name else "$path/${k.name}", depth + 1)

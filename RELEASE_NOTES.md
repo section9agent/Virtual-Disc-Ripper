@@ -2,6 +2,8 @@
 
 Mount CD images as virtual drives on Android and rip them like real CDs.
 
+**New in 1.2.0: Downloads folder.** Turn on "All files access" and the Library can scan your Downloads folder (or all of your phone storage) directly. Rips can also be saved straight to Music or Download.
+
 **Game Music:** scan a Sega CD, PlayStation, PlayStation 2 or Dreamcast (or Saturn) image for its music and save it as a plain zip: the game's own audio files (ADX, AFS, XA, VAG, ADS, …) exactly as stored on the disc, plus CD audio tracks as WAV.
 
 **Reads:** CUE (BIN/WAV/FLAC), CCD/IMG, MDS/MDF, NRG, CDI, TOC, GDI, CHD, ISO and lone BIN/IMG.

@@ -20,6 +20,10 @@ An Android app that mounts CD images as **virtual drives** and rips their audio 
 
 Every format is mapped onto real disc addresses (LBA), so the same disc gives the same audio, the same CRCs and the same disc IDs no matter which image format it came in.
 
+## Downloads and other shared folders
+
+Android 11+ won't let the system folder picker choose the **Downloads** folder. Turn on **All files access** (Library → *Allow all files access*, or Settings → File access); the app then reads Downloads, or your whole phone storage, directly, and can also save rips to `Music/Virtual Disc Ripper` or `Download/Virtual Disc Ripper`. On Android 8–10 this is the normal storage permission prompt.
+
 ## Ripping
 
 * FLAC (libFLAC 1.5, level 0–8, verified encoding), MP3 (LAME, CBR or VBR), WAV

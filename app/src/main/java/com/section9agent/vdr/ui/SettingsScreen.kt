@@ -68,15 +68,27 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
     val p = app.prefs
     val ctx = LocalContext.current
     val pickOut = rememberOutputPicker(app)
+    val (allFiles, requestAllFiles) = rememberAllFilesAccess()
     fun open(url: String) = ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Black)
 
+        Section("File access") {
+            Text(if (allFiles) "All files access is on: the app can read Downloads and any other folder directly."
+                 else "Android's folder picker can't open the Downloads folder. Turn on \"All files access\" so the app can read Downloads (and save there).",
+                color = if (allFiles) Neon.Good else Neon.Text, fontSize = 14.sp)
+            if (!allFiles) OutlinedButton(onClick = requestAllFiles) { Text("Allow all files access") }
+        }
+
         Section("Output") {
-            val out = p.outputUri()
-            Text("Rips are saved to: " + (out?.let { Saf.treeName(ctx, it) } ?: "not chosen"), color = if (out == null) Neon.Bad else Neon.Text)
+            val out = p.outputTree
+            Text("Rips are saved to: " + (out?.let { com.section9agent.vdr.Storage.label(ctx, it) } ?: "not chosen"), color = if (out == null) Neon.Bad else Neon.Text)
             OutlinedButton(onClick = pickOut) { Text(if (out == null) "Choose output folder" else "Change output folder") }
+            if (allFiles) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { p.outputTree = java.io.File(com.section9agent.vdr.Storage.music, "Virtual Disc Ripper").absolutePath; p.save() }) { Text("Music/Virtual Disc Ripper") }
+                OutlinedButton(onClick = { p.outputTree = java.io.File(com.section9agent.vdr.Storage.downloads, "Virtual Disc Ripper").absolutePath; p.save() }) { Text("Download/Virtual Disc Ripper") }
+            }
             Spacer(Modifier.height(4.dp))
             OutlinedTextField(p.template, { p.template = it; p.save() }, label = { Text("File names (per track)") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(p.imageTemplate, { p.imageTemplate = it; p.save() }, label = { Text("File name (one-file rips)") }, modifier = Modifier.fillMaxWidth())
