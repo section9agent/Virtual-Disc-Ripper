@@ -156,7 +156,7 @@ fun DriveScreen(app: VdrApp, d: Drive) {
                                 DropdownMenuItem(text = { Text(if (d.swapped) "Undo byte-order swap" else "Audio is noise? Swap byte order") },
                                     onClick = { menu = false; scope.launch { app.drives.setSwap(d, !d.swapped) } })
                                 DropdownMenuItem(text = { Text(if (showIds) "Hide disc IDs" else "Show disc IDs") }, onClick = { menu = false; showIds = !showIds })
-                                if (d.cover != null) DropdownMenuItem(text = { Text("Remove cover") }, onClick = { menu = false; d.setCover(null) })
+                                if (d.cover != null) DropdownMenuItem(text = { Text("Remove cover") }, onClick = { menu = false; d.updateCover(null) })
                                 DropdownMenuItem(text = { Text("Eject") }, onClick = { menu = false; app.drives.eject(d) })
                             }
                         }

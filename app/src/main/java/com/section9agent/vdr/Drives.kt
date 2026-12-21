@@ -121,7 +121,7 @@ class Drive(val id: Int, val letter: Char, val disc: Disc, val resolver: FileRes
         }
     }
 
-    fun setCover(bytes: ByteArray?) {
+    fun updateCover(bytes: ByteArray?) {
         cover = bytes
         if (bytes == null) { coverBitmap = null; coverSize = 0 to 0; return }
         val opts = BitmapFactory.Options()
@@ -284,7 +284,7 @@ class DriveManager(private val app: VdrApp) {
                         try { Metadata.download(coverUrl.replace("front-1200", "front-500")) } catch (_: Exception) { null }
                     }
                 }
-                if (bytes != null) d.setCover(bytes)
+                if (bytes != null) d.updateCover(bytes)
             }
         } catch (e: Exception) {
             d.lookupMessage = "Couldn't load that release: ${e.message}"
