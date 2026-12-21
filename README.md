@@ -42,6 +42,8 @@ The **Game Music** tab scans a mounted game disc (Sega CD, PlayStation, PlayStat
 * PS1 XA files keep their full 2352-byte sectors behind a RIFF "CDXA" header, the same way a PC copies them (needs a raw image: bin/cue, CCD or CHD)
 * CD audio tracks go in `CD Audio/` as WAV (bit-exact samples)
 
+Every item has a **preview** button before you save: CD audio plays straight from the image, game formats play through a built-in copy of [vgmstream](https://github.com/vgmstream/vgmstream) (ADX, XA, VAG, ADS, HCA, …; formats needing ffmpeg/Vorbis/MP3 aren't included in the app). Classic CRI AFS archives are split so each track inside can be previewed; the zip still keeps the AFS untouched. Tick or untick anything (All / None, or by group) before pressing Save.
+
 The Dreamcast GD-ROM file system (absolute sector numbers in the high-density area) is handled. Sequenced music (SEQ/VAB, HD/BD/SQ, MLT…) is counted but not included; it needs PSF/PSF2/DSF rips.
 
 ## Album info
@@ -62,4 +64,4 @@ The release keystore is in `keystore/` so every build can update the previous on
 
 ## Open-source code
 
-libFLAC (BSD, Xiph.Org) · LAME (LGPL) · libchdr (BSD) with LZMA SDK, zstd and miniz · Jetpack Compose (Apache 2.0).
+libFLAC (BSD, Xiph.Org) · LAME (LGPL) · vgmstream (ISC) · libchdr (BSD) with LZMA SDK, zstd and miniz · Jetpack Compose (Apache 2.0).

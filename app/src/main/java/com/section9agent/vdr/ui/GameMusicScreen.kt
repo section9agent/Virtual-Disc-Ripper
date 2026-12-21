@@ -19,7 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -28,6 +30,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -98,7 +101,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
         item(key = "scan") {
             Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface)) {
                 Column(Modifier.padding(12.dp)) {
-                    Button(onClick = { scope.launch { dm.scanGame(d) } }, enabled = !d.gameBusy,
+                    Button(onClick = { app.player.stop(); scope.launch { dm.scanGame(d) } }, enabled = !d.gameBusy,
                         colors = ButtonDefaults.buttonColors(containerColor = Neon.Blue), modifier = Modifier.fillMaxWidth()) {
                         Text(if (scan == null) "Scan disc for music" else "Scan again")
                     }
@@ -122,7 +125,12 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
         }
         if (scan != null && scan.items.isNotEmpty()) {
             item(key = "filters") {
-                Text("Pick what goes in the pack", fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Choose what goes in the zip", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { for (k in d.gameSelected.indices) d.gameSelected[k] = true }) { Text("All") }
+                    TextButton(onClick = { for (k in d.gameSelected.indices) d.gameSelected[k] = false }) { Text("None") }
+                }
+                Text("Tap ▶ to preview anything before you decide. Nothing is saved until you press Save.", color = Neon.Muted, fontSize = 12.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (cat in GameScanner.Category.values()) {
                         val idx = scan.items.indices.filter { scan.items[it].category == cat }
@@ -140,13 +148,35 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                 }
             }
             itemsIndexed(scan.items, key = { i, it -> "g$i" + it.path }) { i, it ->
-                Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface)) {
-                    Row(Modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = d.gameSelected.getOrElse(i) { false }, onCheckedChange = { v -> d.gameSelected[i] = v },
-                            colors = CheckboxDefaults.colors(checkedColor = Neon.Pink))
-                        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-                            Text(it.path, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                            Text(it.describe(), color = Neon.Muted, fontSize = 12.sp)
+                val pl = app.player
+                val playing = pl.isPlayingGame(d, i)
+                val err = pl.gameErrors["${d.id}:$i"]
+                Card(colors = CardDefaults.cardColors(containerColor = if (playing) Neon.SurfaceHi else Neon.Surface)) {
+                    Column(Modifier.padding(end = 4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = d.gameSelected.getOrElse(i) { false }, onCheckedChange = { v -> d.gameSelected[i] = v },
+                                colors = CheckboxDefaults.colors(checkedColor = Neon.Pink))
+                            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                                Text(it.path, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                Text(it.describe(), color = Neon.Muted, fontSize = 12.sp)
+                            }
+                            IconButton(onClick = { pl.toggleGame(d, i, it, ctx.cacheDir) }) {
+                                Icon(if (playing) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (playing) "Stop" else "Preview", tint = Neon.Cyan)
+                            }
+                        }
+                        if (playing) {
+                            Column(Modifier.padding(start = 14.dp, end = 10.dp, bottom = 8.dp)) {
+                                Text(pl.gameLabel, color = Neon.Cyan, fontSize = 12.sp, maxLines = 2)
+                                if (pl.gameLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp), color = Neon.Pink)
+                                else LinearProgressIndicator(progress = { pl.position }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Neon.Pink)
+                                if (pl.gameEntries > 1) Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(enabled = pl.gameEntry > 0, onClick = { pl.playGame(d, i, it, pl.gameEntry - 1, ctx.cacheDir) }) { Text("◀ Prev") }
+                                    Text("Track ${pl.gameEntry + 1} of ${pl.gameEntries}", fontSize = 12.sp, color = Neon.Muted)
+                                    TextButton(enabled = pl.gameEntry < pl.gameEntries - 1, onClick = { pl.playGame(d, i, it, pl.gameEntry + 1, ctx.cacheDir) }) { Text("Next ▶") }
+                                }
+                            }
+                        } else if (err != null) {
+                            Text(err, color = Color(0xFFFFC857), fontSize = 12.sp, modifier = Modifier.padding(start = 14.dp, end = 10.dp, bottom = 8.dp))
                         }
                     }
                 }

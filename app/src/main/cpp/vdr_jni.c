@@ -14,6 +14,7 @@
 #include "FLAC/metadata.h"
 #include "lame.h"
 #include "libchdr/chd.h"
+#include "libvgmstream.h"
 
 #define JFN(name) Java_com_section9agent_vdr_engine_NativeLib_##name
 
@@ -376,4 +377,57 @@ JNIEXPORT void JNICALL JFN(chdClose)(JNIEnv *env, jclass cls, jlong handle) {
     chd_close(h->chd);
     fclose(h->f);
     free(h);
+}
+
+/* ============================== vgmstream (game audio preview) ============================== */
+
+/* Opens a game audio file. Returns a handle or 0 when vgmstream doesn't recognise it. */
+JNIEXPORT jlong JNICALL JFN(vgmOpen)(JNIEnv *env, jclass cls, jstring path, jint subsong) {
+    const char *p = (*env)->GetStringUTFChars(env, path, NULL);
+    libstreamfile_t *sf = libstreamfile_open_from_stdio(p);
+    (*env)->ReleaseStringUTFChars(env, path, p);
+    if (!sf) return 0;
+    libvgmstream_config_t cfg;
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.loop_count = 1.0;          /* play loops once, then fade like a music player */
+    cfg.fade_time = 4.0;
+    cfg.auto_downmix_channels = 2;
+    cfg.force_sfmt = LIBVGMSTREAM_SFMT_PCM16;
+    libvgmstream_t *lib = libvgmstream_create(sf, subsong, &cfg);
+    libstreamfile_close(sf);
+    return (jlong) (intptr_t) lib;
+}
+
+/* {sampleRate, channels, playSamples, subsongIndex, subsongCount} */
+JNIEXPORT jlongArray JNICALL JFN(vgmInfo)(JNIEnv *env, jclass cls, jlong h) {
+    libvgmstream_t *lib = (libvgmstream_t *) (intptr_t) h;
+    const libvgmstream_format_t *f = lib->format;
+    jlong v[5] = {f->sample_rate, f->channels, f->play_samples, f->subsong_index, f->subsong_count};
+    jlongArray a = (*env)->NewLongArray(env, 5);
+    (*env)->SetLongArrayRegion(env, a, 0, 5, v);
+    return a;
+}
+
+JNIEXPORT jstring JNICALL JFN(vgmDescribe)(JNIEnv *env, jclass cls, jlong h) {
+    libvgmstream_t *lib = (libvgmstream_t *) (intptr_t) h;
+    const libvgmstream_format_t *f = lib->format;
+    char buf[640];
+    snprintf(buf, sizeof(buf), "%s|%s|%s", f->meta_name, f->codec_name, f->stream_name);
+    return (*env)->NewStringUTF(env, buf);
+}
+
+/* Fills buf with up to frames stereo/mono 16-bit frames. Returns frames written (0 = finished, <0 = error). */
+JNIEXPORT jint JNICALL JFN(vgmFill)(JNIEnv *env, jclass cls, jlong h, jshortArray buf, jint frames) {
+    libvgmstream_t *lib = (libvgmstream_t *) (intptr_t) h;
+    if (lib->decoder->done) return 0;
+    jshort *b = (*env)->GetShortArrayElements(env, buf, NULL);
+    int r = libvgmstream_fill(lib, b, frames);
+    (*env)->ReleaseShortArrayElements(env, buf, b, 0);
+    if (r < 0) return r;
+    return lib->decoder->buf_samples > 0 ? lib->decoder->buf_samples : (lib->decoder->done ? 0 : frames);
+}
+
+JNIEXPORT void JNICALL JFN(vgmClose)(JNIEnv *env, jclass cls, jlong h) {
+    libvgmstream_t *lib = (libvgmstream_t *) (intptr_t) h;
+    if (lib) libvgmstream_free(lib);
 }

@@ -162,6 +162,7 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
             Text(
                 "• libFLAC 1.5.0 — Xiph.Org Foundation (BSD)\n" +
                 "• LAME 3.99.5 MP3 encoder (LGPL)\n" +
+                "• vgmstream — game audio preview (ISC licence, vgmstream contributors)\n" +
                 "• libchdr 0.3.0 — Romain Tisserand & MAME contributors (BSD), with LZMA SDK, zstd and miniz\n" +
                 "• Jetpack Compose & AndroidX — Google (Apache 2.0)\n" +
                 "• Album data: MusicBrainz & Cover Art Archive (CC0), GnuDB / freedb, Discogs API\n" +

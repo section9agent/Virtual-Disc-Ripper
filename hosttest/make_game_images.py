@@ -2,6 +2,8 @@
 """Fake game discs (PS1 bin/cue with XA, PS2 ISO, Dreamcast GDI, Sega CD cue) for the game-music scanner test."""
 import io, os, struct, subprocess, sys
 import pycdlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import console_audio
 
 D = sys.argv[1]
 pcm = open(os.path.join(D, 'expected.raw'), 'rb').read()
@@ -12,6 +14,48 @@ def tone(seconds, f=440):
     import math
     n = int(44100 * seconds)
     return b''.join(struct.pack('<hh', int(9000 * math.sin(2 * math.pi * f * i / 44100)), int(9000 * math.sin(2 * math.pi * f * 1.5 * i / 44100))) for i in range(n))
+
+def ff(args, inp):
+    return subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 's16le', '-ar', '44100', '-ac', '2', '-i', '-'] + args + ['-'],
+                          input=inp, capture_output=True, check=True).stdout
+
+def clip(start_s, secs):
+    return pcm[int(start_s * 44100) * 4: int((start_s + secs) * 44100) * 4]
+
+def mono_samples(raw_bytes, rate):
+    out = ff(['-ar', str(rate), '-ac', '1', '-f', 's16le'], raw_bytes)
+    return list(struct.unpack('<%dh' % (len(out) // 2), out))
+
+def stereo_samples(raw_bytes, rate):
+    out = ff(['-ar', str(rate), '-ac', '2', '-f', 's16le'], raw_bytes)
+    v = struct.unpack('<%dh' % (len(out) // 2), out)
+    return list(v[0::2]), list(v[1::2])
+
+def adx(raw_bytes):
+    # write to a real file so ffmpeg can fill in the sample count in the header
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix='.adx', delete=False) as t:
+        path = t.name
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', '44100', '-ac', '2', '-i', '-',
+                    '-c:a', 'adpcm_adx', path], input=raw_bytes, check=True)
+    data = open(path, 'rb').read()
+    os.unlink(path)
+    return data
+
+def afs(entries):
+    n = len(entries)
+    off = 0x800
+    table, body = b'', b''
+    for e in entries:
+        table += struct.pack('<II', off + len(body), len(e))
+        body += e + bytes((-len(e)) % 0x800)
+    head = b'AFS\0' + struct.pack('<I', n) + table
+    return head + bytes(0x800 - len(head)) + body
+
+VAG_TITLE = console_audio.vag(mono_samples(clip(2, 6), 22050), 22050, b'TITLE')
+XL, XR = stereo_samples(clip(10, 8), 37800)
+XA_PAYLOADS = console_audio.xa_sectors(XL, XR)
+print('XA sectors', len(XA_PAYLOADS), 'VAG bytes', len(VAG_TITLE))
 
 def adx_like(size):
     # 0x8000 signature like a real ADX header, rest is filler
@@ -50,22 +94,25 @@ def iso_file_extents(img):
     iso.close()
     return res
 
-def mode2_raw(img, xa_files):
+def mode2_raw(img, xa_files, payloads=None):
     """Converts a 2048 ISO into raw Mode 2 sectors; sectors of xa_files become Form 2 audio sectors."""
     ext = iso_file_extents(img)
-    xa = set()
+    xa = {}
     for p in xa_files:
         lba, size = ext[p]
         for k in range((size + 2047) // 2048):
-            xa.add(lba + k)
+            xa[lba + k] = (payloads or {}).get(p, [None] * 100000)[k] if payloads and p in payloads and k < len(payloads[p]) else None
     out = bytearray()
     for i in range(len(img) // 2048):
         m, s, f = (i + 150) // 4500, ((i + 150) // 75) % 60, (i + 150) % 75
         bcd = lambda v: ((v // 10) << 4) | (v % 10)
         hdr = SYNC + bytes([bcd(m), bcd(s), bcd(f), 2])
         if i in xa:
-            sub = bytes([1, 1, 0x64, 0x01]) * 2   # form 2, audio, real-time
-            out += hdr + sub + img[i * 2048:(i + 1) * 2048] + bytes(2324 - 2048) + bytes(4)
+            if xa[i] is not None:
+                out += hdr + xa[i]
+            else:
+                sub = bytes([1, 1, 0x64, 0x01]) * 2   # form 2, audio, real-time
+                out += hdr + sub + img[i * 2048:(i + 1) * 2048] + bytes(2324 - 2048) + bytes(4)
         else:
             sub = bytes([0, 0, 0x08, 0]) * 2      # form 1 data
             out += hdr + sub + img[i * 2048:(i + 1) * 2048] + bytes(280)
@@ -84,16 +131,16 @@ os.makedirs(os.path.join(D, 'ps1'), exist_ok=True)
 files = [
     ('SYSTEM.CNF', b'BOOT = cdrom:\\SLUS_012.34;1\r\nTCB = 4\r\nEVENT = 10\r\n'),
     ('SLUS_012.34', bytes(40000)),
-    ('MUSIC/BGM01.XA', bytes(range(256)) * 600),
+    ('MUSIC/BGM01.XA', bytes(2048 * len(XA_PAYLOADS))),
     ('XA/STAGE2.BIN', bytes(range(256)) * 300),
-    ('SOUND/TITLE.VAG', b'VAGp' + bytes(30000)),
+    ('SOUND/TITLE.VAG', VAG_TITLE),
     ('SE/SE01.VAG', b'VAGp' + bytes(5000)),
     ('MOVIE/INTRO.STR', bytes(range(256)) * 400),
     ('SEQ/MAIN.SEQ', b'pQES' + bytes(3000)),
     ('DATA/LEVEL.DAT', bytes(70000)),
 ]
 img = build_iso(files)
-raw = mode2_raw(img, ['MUSIC/BGM01.XA', 'XA/STAGE2.BIN', 'MOVIE/INTRO.STR'])
+raw = mode2_raw(img, ['MUSIC/BGM01.XA', 'XA/STAGE2.BIN', 'MOVIE/INTRO.STR'], {'MUSIC/BGM01.XA': XA_PAYLOADS})
 open(os.path.join(D, 'ps1', 'Test Game (Track 1).bin'), 'wb').write(raw)
 open(os.path.join(D, 'ps1', 'Test Game (Track 2).bin'), 'wb').write(audio1)
 open(os.path.join(D, 'ps1', 'Test Game.cue'), 'w').write(
@@ -122,8 +169,8 @@ ip[0x40:0x4A] = b'T-1234N   '
 ip[0x80:0x80 + 128] = b'TEST DREAMCAST GAME'.ljust(128)
 files = [
     ('1ST_READ.BIN', bytes(80000)),
-    ('SOUND/BGMTITLE.ADX', adx_like(90000)),
-    ('SOUND/STAGE.AFS', b'AFS\x00' + bytes(70000)),
+    ('SOUND/BGMTITLE.ADX', adx(clip(20, 8))),
+    ('SOUND/STAGE.AFS', afs([adx(clip(30, 5)), adx(clip(40, 5))])),
     ('SOUND/VOICE.AFS', b'AFS\x00' + bytes(20000)),
     ('SOUND/MAIN.MLT', b'SMLT' + bytes(9000)),
     ('MOVIE/OP.SFD', bytes(40000)),

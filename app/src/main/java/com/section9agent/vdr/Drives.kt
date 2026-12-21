@@ -338,6 +338,7 @@ class DriveManager(private val app: VdrApp) {
         d.gameBusy = true
         d.gameProgress = 0f
         d.gameMessage = "Scanning…"
+        withContext(Dispatchers.IO) { java.io.File(app.cacheDir, "preview").deleteRecursively() } // old preview copies
         try {
             val r = withContext(Dispatchers.IO) {
                 GameScanner.scan(d.disc, object : GameScanner.Progress {

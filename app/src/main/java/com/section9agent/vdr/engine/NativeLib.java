@@ -45,6 +45,23 @@ public final class NativeLib {
     static native int chdRead(long h, int hunk, byte[] out);
     static native void chdClose(long h);
 
+    // vgmstream (game audio preview)
+    static native long vgmOpen(String path, int subsong);
+    static native long[] vgmInfo(long h);
+    static native String vgmDescribe(long h);
+    static native int vgmFill(long h, short[] buf, int frames);
+    static native void vgmClose(long h);
+
+    /** Public bridge for the game package. */
+    public static final class Vgm {
+        private Vgm() {}
+        public static long open(String path, int subsong) { return vgmOpen(path, subsong); }
+        public static long[] info(long h) { return vgmInfo(h); }
+        public static String describe(long h) { return vgmDescribe(h); }
+        public static int fill(long h, short[] buf, int frames) { return vgmFill(h, buf, frames); }
+        public static void close(long h) { vgmClose(h); }
+    }
+
     /** CHD opened from an fd (Android) or path (desktop). The fd only needs to stay valid during open. */
     public static ChdFile openChd(int fd, String path) throws java.io.IOException {
         ensureLoaded();

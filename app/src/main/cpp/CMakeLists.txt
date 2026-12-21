@@ -38,13 +38,22 @@ set(CHDR_WANT_RAW_DATA_SECTOR ON CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 add_subdirectory(${TP}/libchdr ${CMAKE_CURRENT_BINARY_DIR}/libchdr EXCLUDE_FROM_ALL)
 
+# ---------------- vgmstream (plays game audio: ADX, AFS, XA, VAG, ADS, HCA, ...) ----------------
+# Built with its own decoders only (no ffmpeg/mpg123/vorbis), which covers the CD-era console formats.
+set(VGM_DIR ${TP}/vgmstream)
+file(GLOB_RECURSE VGM_SOURCES ${VGM_DIR}/src/*.c)
+add_library(vdr_vgm STATIC ${VGM_SOURCES})
+target_include_directories(vdr_vgm PUBLIC ${VGM_DIR}/src PRIVATE ${VGM_DIR}/ext_includes
+    ${VGM_DIR}/src/base ${VGM_DIR}/src/coding ${VGM_DIR}/src/layout ${VGM_DIR}/src/meta ${VGM_DIR}/src/util)
+target_compile_options(vdr_vgm PRIVATE -O2 -w)
+
 # ---------------- JNI glue ----------------
 add_library(vdr SHARED vdr_jni.c)
 if(NOT ANDROID)
     find_package(JNI REQUIRED)
     target_include_directories(vdr PRIVATE ${JNI_INCLUDE_DIRS})
 endif()
-target_link_libraries(vdr PRIVATE vdr_flac vdr_lame chdr-static m)
+target_link_libraries(vdr PRIVATE vdr_flac vdr_lame chdr-static vdr_vgm m)
 if(ANDROID)
     target_link_libraries(vdr PRIVATE log)
     # 16 KB page size support (Android 15+ devices)
