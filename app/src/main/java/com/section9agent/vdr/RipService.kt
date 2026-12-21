@@ -125,7 +125,7 @@ class RipService : Service() {
     private suspend fun runPack(app: VdrApp, d: Drive) {
         val tree = app.prefs.outputUri()
         val scan = withContext(Dispatchers.Main) {
-            d.gameScan?.also { r -> r.items.forEachIndexed { i, it -> it.selected = d.gameSelected.getOrElse(i) { it.selected } } }
+            d.gameScan?.also { r -> r.items.forEachIndexed { i, item -> item.selected = d.gameSelected.getOrElse(i) { item.selected } } }
         }
         suspend fun set(s: RipState) = withContext(Dispatchers.Main) { d.packState = s }
         if (tree == null) { set(RipState.Done("Choose an output folder in Settings first", false)); return }
