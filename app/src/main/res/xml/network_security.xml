@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- AccurateRip and the freedb mirror only speak plain HTTP -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">accuraterip.com</domain>
+        <domain includeSubdomains="true">freedb.dbpoweramp.com</domain>
+        <domain includeSubdomains="true">gnudb.gnudb.org</domain>
+    </domain-config>
+</network-security-config>
