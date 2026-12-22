@@ -165,6 +165,7 @@ class MainActivity : ComponentActivity() {
         Backdrop {
             Scaffold(
                 containerColor = Color.Transparent,
+                contentColor = Neon.Text,
                 bottomBar = {
                     NavigationBar(containerColor = Neon.Surface, modifier = Modifier.gloss(LocalPalette.current.gloss * 0.8f)) {
                         val colors = NavigationBarItemDefaults.colors(indicatorColor = Neon.SurfaceHi, selectedIconColor = Neon.Cyan, selectedTextColor = Neon.Cyan)

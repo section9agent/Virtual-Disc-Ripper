@@ -111,7 +111,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.background(Neon.Pink.copy(alpha = 0.2f), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                                Text(scan.system.label, color = Neon.Pink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(scan.system.label, color = Neon.PinkText, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Spacer(Modifier.width(8.dp))
                             Text(scan.title.ifBlank { d.imageName }, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)

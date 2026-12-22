@@ -124,7 +124,7 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
             }
             if (busy) { Spacer(Modifier.size(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon.Pink) }
             Spacer(Modifier.size(10.dp))
-            GlossCard(raised = true) {
+            GlossCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text("Downloads folder", fontWeight = FontWeight.Bold)
                     if (!allFiles) {

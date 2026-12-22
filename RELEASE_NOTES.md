@@ -2,7 +2,9 @@
 
 Mount CD images as virtual drives on Android and rip them like real CDs.
 
-**New in 1.4.0: new look.** Light mode is *Aero gloss* (sky blue, glossy glass cards, orb buttons) and dark mode is *Gloss console* (piano black with a sheen, chrome and candy-red buttons). It follows your phone's light/dark setting, or pick one in Settings → Appearance.
+**Fixed in 1.4.1:** black-on-black text in dark mode, the hard-to-read title in light mode, and faint small text in both.
+
+**1.4.0: new look.** Light mode is *Aero gloss* (sky blue, glossy glass cards, orb buttons) and dark mode is *Gloss console* (piano black with a sheen, chrome and candy-red buttons). It follows your phone's light/dark setting, or pick one in Settings → Appearance.
 
 **1.3.0: preview before you save.** Every item the Game Music scan finds has a play button: CD audio, ADX, XA, VAG, ADS, HCA and more (via vgmstream), including each track inside AFS archives. Tick or untick anything, or use All / None, before you create the zip.
 

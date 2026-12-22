@@ -139,7 +139,7 @@ fun DriveScreen(app: VdrApp, d: Drive) {
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(d.albumTitle.ifBlank { "Unknown album" }, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(d.albumArtist.ifBlank { "Unknown artist" }, color = Neon.Pink, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(d.albumArtist.ifBlank { "Unknown artist" }, color = Neon.PinkText, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val line = listOf(d.date.take(4), d.genre, d.label).filter { it.isNotBlank() }.joinToString(" · ")
                             if (line.isNotBlank()) Text(line, color = Neon.Muted, fontSize = 13.sp)
                             Spacer(Modifier.height(4.dp))
@@ -239,7 +239,7 @@ private fun CoverArt(d: Drive, modifier: Modifier) {
 private fun CandidateCard(a: AlbumInfo, onClick: () -> Unit) {
     GlossCard(Modifier.fillMaxWidth().clickable(onClick = onClick), raised = true) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val color = when (a.source) { "MusicBrainz" -> Neon.Pink; "Discogs" -> Neon.Cyan; "GnuDB" -> Neon.Blue; else -> Neon.Muted }
+            val color = when (a.source) { "MusicBrainz" -> Neon.PinkText; "Discogs" -> Neon.Cyan; "GnuDB" -> Neon.Blue; else -> Neon.Muted }
             Box(Modifier.background(color.copy(alpha = 0.18f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
                 Text(a.source, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
