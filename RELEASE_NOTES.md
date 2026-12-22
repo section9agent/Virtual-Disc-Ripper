@@ -2,7 +2,7 @@
 
 Mount CD images as virtual drives on Android and rip them like real CDs.
 
-**Fixed in 1.4.2:** crashes when opening Settings or tapping a track. Tapping a track now plays or stops it; the pencil edits it.
+**Fixed in 1.4.2:** crashes when opening Settings or tapping a track. Tapping a track now plays or stops it; the pencil edits it. Album lookup now also searches VGMdb (game soundtracks), and says so when Discogs is skipped for lack of a token.
 
 **Fixed in 1.4.1:** black-on-black text in dark mode, the hard-to-read title in light mode, and faint small text in both.
 

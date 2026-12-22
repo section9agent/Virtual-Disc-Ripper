@@ -239,7 +239,7 @@ private fun CoverArt(d: Drive, modifier: Modifier) {
 private fun CandidateCard(a: AlbumInfo, onClick: () -> Unit) {
     GlossCard(Modifier.fillMaxWidth().clickable(onClick = onClick), raised = true) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val color = when (a.source) { "MusicBrainz" -> Neon.PinkText; "Discogs" -> Neon.Cyan; "GnuDB" -> Neon.Blue; else -> Neon.Muted }
+            val color = when (a.source) { "MusicBrainz" -> Neon.PinkText; "Discogs" -> Neon.Cyan; "GnuDB" -> Neon.Blue; "VGMdb" -> Neon.Good; else -> Neon.Muted }
             Box(Modifier.background(color.copy(alpha = 0.18f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
                 Text(a.source, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
@@ -449,10 +449,10 @@ private fun EditTrackDialog(r: TrackRow, onDismiss: () -> Unit) {
 @Composable
 private fun SearchDialog(d: Drive, onDismiss: () -> Unit, onSearch: (String, String) -> Unit) {
     var artist by remember { mutableStateOf(d.albumArtist) }
-    var album by remember { mutableStateOf(d.albumTitle) }
+    var album by remember { mutableStateOf(d.albumTitle.ifBlank { com.section9agent.vdr.engine.Metadata.titleFromFile(d.imageName) }) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Search MusicBrainz & Discogs") },
+        title = { Text("Search MusicBrainz, VGMdb & Discogs") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedTextField(artist, { artist = it }, label = { Text("Artist") }, singleLine = true)

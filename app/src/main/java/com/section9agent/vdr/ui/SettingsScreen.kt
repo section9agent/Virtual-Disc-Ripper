@@ -151,7 +151,8 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
             }
             OutlinedTextField(p.gnudbEmail, { p.gnudbEmail = it.trim(); p.save() }, label = { Text("Your email (GnuDB requires it)") },
                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-            Toggle("Discogs", p.useDiscogs, "Searches by barcode or name") { p.useDiscogs = it; p.save() }
+            Toggle("VGMdb", p.useVgmdb, "Game soundtracks, searched by name (through vgmdb.info)") { p.useVgmdb = it; p.save() }
+            Toggle("Discogs", p.useDiscogs, "Searches by barcode or name. Needs the free token below") { p.useDiscogs = it; p.save() }
             OutlinedTextField(p.discogsToken, { p.discogsToken = it.trim(); p.save() }, label = { Text("Discogs personal access token") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedButton(onClick = { open("https://www.discogs.com/settings/developers") }) { Text("Get a free Discogs token") }
@@ -175,7 +176,7 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
                 "• vgmstream — game audio preview (ISC licence, vgmstream contributors)\n" +
                 "• libchdr 0.3.0 — Romain Tisserand & MAME contributors (BSD), with LZMA SDK, zstd and miniz\n" +
                 "• Jetpack Compose & AndroidX — Google (Apache 2.0)\n" +
-                "• Album data: MusicBrainz & Cover Art Archive (CC0), GnuDB / freedb, Discogs API\n" +
+                "• Album data: MusicBrainz & Cover Art Archive (CC0), GnuDB / freedb, VGMdb (via vgmdb.info), Discogs API\n" +
                 "• AccurateRip database by Illustrate (dBpoweramp)\n" +
                 "• DiscJuggler layout based on the cdirip tool",
                 color = Neon.Muted, fontSize = 12.sp

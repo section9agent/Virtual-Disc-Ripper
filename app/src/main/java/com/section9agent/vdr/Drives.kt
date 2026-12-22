@@ -221,18 +221,21 @@ class DriveManager(private val app: VdrApp) {
             if (p.gnudb) try {
                 found += Metadata.cddb(d.ids, p)
             } catch (e: Exception) { problems += "CDDB: ${e.message}" }
-            // Text search fallbacks when the disc ID isn't known
-            val artist = d.albumArtist.ifBlank { null }
-            val album = d.albumTitle.ifBlank { null }
-            if (found.isEmpty() && p.musicBrainz && (artist != null || album != null)) try {
+            // Name searches. With no title in the image, use the file name as a guess.
+            val artist = d.albumArtist.ifBlank { null } ?: found.firstOrNull()?.artist
+            val album = d.albumTitle.ifBlank { null } ?: found.firstOrNull()?.title ?: Metadata.titleFromFile(d.imageName).ifBlank { null }
+            if (found.isEmpty() && p.musicBrainz && album != null) try {
                 found += Metadata.musicBrainzSearch(artist, album, audioCount)
             } catch (e: Exception) { problems += "MusicBrainz search: ${e.message}" }
-            if (p.discogs && p.discogsToken.isNotBlank()) try {
+            if (p.vgmdb && album != null) try {
+                found += Metadata.vgmdbSearch(album).take(8)
+            } catch (e: Exception) { problems += "VGMdb: ${e.message}" }
+            if (p.discogs) try {
                 val barcode = d.barcode.ifBlank { null } ?: found.firstOrNull { !it.barcode.isNullOrBlank() }?.barcode
-                val q = listOfNotNull(artist ?: found.firstOrNull()?.artist, album ?: found.firstOrNull()?.title).joinToString(" ")
-                if (barcode != null) found += Metadata.discogsSearch(null, barcode, p).take(5)
-                else if (q.isNotBlank()) found += Metadata.discogsSearch(q, null, p).take(5)
-            } catch (e: Exception) { problems += "Discogs: ${e.message}" }
+                val q = listOfNotNull(artist, album).joinToString(" ")
+                val byCode = if (barcode != null) Metadata.discogsSearch(null, barcode, p) else emptyList()
+                found += (byCode.ifEmpty { if (q.isBlank()) emptyList() else Metadata.discogsSearch(q, null, p) }).take(8)
+            } catch (e: Exception) { problems += if (p.discogsToken.isBlank()) NO_DISCOGS_TOKEN else "Discogs: ${e.message}" }
         }
         val fromImage = AlbumInfo.fromImage(d.disc)
         if (fromImage.hasAnyText()) found += fromImage
@@ -249,7 +252,7 @@ class DriveManager(private val app: VdrApp) {
         }
     }
 
-    /** Free-text search (MusicBrainz + Discogs). */
+    /** Free-text search (MusicBrainz + VGMdb + Discogs). */
     suspend fun search(d: Drive, artist: String, album: String) {
         val p = app.prefs.metadataSettings()
         d.lookupBusy = true
@@ -259,7 +262,9 @@ class DriveManager(private val app: VdrApp) {
         val problems = ArrayList<String>()
         withContext(Dispatchers.IO) {
             if (p.musicBrainz) try { found += Metadata.musicBrainzSearch(artist, album, audioCount) } catch (e: Exception) { problems += "MusicBrainz: ${e.message}" }
-            if (p.discogs) try { found += Metadata.discogsSearch("$artist $album".trim(), null, p) } catch (e: Exception) { problems += "Discogs: ${e.message}" }
+            if (p.vgmdb) try { found += Metadata.vgmdbSearch(album.ifBlank { artist }).take(12) } catch (e: Exception) { problems += "VGMdb: ${e.message}" }
+            if (p.discogs) try { found += Metadata.discogsSearch("$artist $album".trim(), null, p) }
+            catch (e: Exception) { problems += if (p.discogsToken.isBlank()) NO_DISCOGS_TOKEN else "Discogs: ${e.message}" }
         }
         d.candidates = found
         d.lookupBusy = false
@@ -277,6 +282,7 @@ class DriveManager(private val app: VdrApp) {
             val full = withContext(Dispatchers.IO) {
                 when {
                     a.source == "MusicBrainz" && a.tracks.isEmpty() -> Metadata.musicBrainzRelease(a.id, d.ids.musicBrainz, audioCount)
+                    a.source == "VGMdb" && a.tracks.isEmpty() -> Metadata.vgmdbAlbum(a.id, audioCount)
                     a.source == "Discogs" && a.tracks.isEmpty() -> Metadata.discogsRelease(a.id, audioCount, p)
                     else -> a
                 }
@@ -358,6 +364,8 @@ class DriveManager(private val app: VdrApp) {
     }
 
     companion object {
+        const val NO_DISCOGS_TOKEN = "Discogs: skipped, it needs your free token (Settings → Album info sources)"
+
         fun missingName(e: Throwable): String? = (e as? FileResolver.MissingFileException)?.wantedName
     }
 }

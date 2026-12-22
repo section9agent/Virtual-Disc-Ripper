@@ -39,6 +39,9 @@ public final class Http {
         throw new IOException("Server busy, try again in a moment");
     }
 
+    /** One attempt only, for services that may be down (so a lookup doesn't stall on retries). */
+    static Response getOnce(String url, String... headers) throws IOException { return once(url, headers); }
+
     private static Response once(String url, String... headers) throws IOException {
         URL u = new URL(url);
         HttpURLConnection c = (HttpURLConnection) u.openConnection();

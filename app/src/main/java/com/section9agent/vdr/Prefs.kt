@@ -42,6 +42,7 @@ class Prefs(context: Context) {
 
     var useMusicBrainz by mutableStateOf(sp.getBoolean("useMB", true))
     var useGnudb by mutableStateOf(sp.getBoolean("useGnudb", true))
+    var useVgmdb by mutableStateOf(sp.getBoolean("useVgmdb", true))
     var useDiscogs by mutableStateOf(sp.getBoolean("useDiscogs", true))
     var gnudbEmail by mutableStateOf(str("gnudbEmail", ""))
     var cddbServer by mutableStateOf(str("cddbServer", "gnudb.gnudb.org"))
@@ -62,7 +63,7 @@ class Prefs(context: Context) {
             .putBoolean("writeCue", writeCue).putBoolean("writeLog", writeLog).putBoolean("saveCover", saveCover)
             .putBoolean("embedCover", embedCover).putString("template", template).putString("imageTemplate", imageTemplate)
             .putBoolean("autoLookup", autoLookup).putBoolean("autoAR", autoAccurateRip)
-            .putBoolean("useMB", useMusicBrainz).putBoolean("useGnudb", useGnudb).putBoolean("useDiscogs", useDiscogs)
+            .putBoolean("useMB", useMusicBrainz).putBoolean("useGnudb", useGnudb).putBoolean("useDiscogs", useDiscogs).putBoolean("useVgmdb", useVgmdb)
             .putString("gnudbEmail", gnudbEmail).putString("cddbServer", cddbServer).putString("discogsToken", discogsToken)
             .putBoolean("autoUpdate", autoUpdate)
             .putString("themeMode", themeMode)
@@ -99,6 +100,7 @@ class Prefs(context: Context) {
         s.musicBrainz = useMusicBrainz
         s.gnudb = useGnudb
         s.discogs = useDiscogs
+        s.vgmdb = useVgmdb
         s.gnudbEmail = gnudbEmail
         s.cddbServer = cddbServer
         s.discogsToken = discogsToken

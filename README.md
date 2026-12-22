@@ -50,6 +50,7 @@ The Dreamcast GD-ROM file system (absolute sector numbers in the high-density ar
 
 * **MusicBrainz** by disc ID (exact) and TOC, plus covers from the Cover Art Archive
 * **CDDB**: GnuDB (needs your email in Settings) or freedb.dbpoweramp.com
+* **VGMdb** (game soundtracks) by name, through the open-source [vgmdb.info](https://github.com/hufman/vgmdb) bridge
 * **Discogs** by barcode or name (needs a free personal access token)
 * CD-Text and cue sheet TITLE/PERFORMER are used when present
 

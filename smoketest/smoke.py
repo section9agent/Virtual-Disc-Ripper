@@ -36,6 +36,13 @@ def find(label, tries=8, last=False):
         time.sleep(1)
     return None
 
+def scroll(label, times):
+    for _ in range(times):
+        p = find(label, tries=1)
+        if p and p[1] < 1950: return p
+        sh('input swipe 540 1500 540 900 500'); time.sleep(1)
+    return None
+
 def tap(p): sh(f'input tap {p[0]} {p[1]}'); time.sleep(2)
 
 def launch(): sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(4)
@@ -52,7 +59,9 @@ def alive(what):
 
 def check(cond, what):
     print('ok   ' if cond else 'FAIL ', what, flush=True)
-    if not cond: fails.append(what); shot('FAIL-' + re.sub(r'\W+', '-', what))
+    if not cond:
+        fails.append(what); shot('FAIL-' + re.sub(r'\W+', '-', what))
+        print('      on screen:', [t or d for t, d, b in nodes() if t or d][:40], flush=True)
 
 def go(label, what=None, **k):
     p = find(label, **k)
@@ -69,7 +78,7 @@ tmp = tempfile.mkdtemp(); S = 75 * 20
 with open(f'{tmp}/smoke.bin', 'wb') as f:
     for hz in (220, 330, 440):
         f.write(b''.join(struct.pack('<hh', *(int(6000 * math.sin(2 * math.pi * hz * i / 44100)),) * 2) for i in range(S * 588)))
-cue = 'PERFORMER "Smoke Artist"\nTITLE "Smoke Album"\nFILE "smoke.bin" BINARY\n'
+cue = 'PERFORMER "Smoke Artist"\nTITLE "Chrono Trigger Original Sound Version"\nFILE "smoke.bin" BINARY\n'
 for i, n in enumerate(('Alpha song', 'Beta song', 'Gamma song')):
     cue += f'  TRACK {i+1:02d} AUDIO\n    TITLE "{n}"\n    INDEX 01 00:{20*i:02d}:00\n'
 open(f'{tmp}/smoke.cue', 'w').write(cue)
@@ -92,17 +101,27 @@ if go('Settings', last=True):
     alive('scroll all of Settings')
 go('Library', last=True)
 go('Add Downloads'); time.sleep(3); shot('library-dark')
-go('smoke', 'mount a disc'); time.sleep(6); shot('drive-dark')
-row = find('Alpha song')
+go('smoke', 'mount a disc'); time.sleep(25); shot('drive-dark')
+print('info ', 'lookup says:', [t for t, d, b in nodes() if 'match' in t or 'VGMdb' in t or 'Discogs' in t], flush=True)
+vg = scroll('VGMdb', 5)
+if vg:   # needs the live service, so a miss is only reported
+    shot('vgmdb-match'); tap(vg); time.sleep(8); alive('use a VGMdb match'); shot('vgmdb-applied')
+    print('info ', 'after VGMdb:', [t for t, d, b in nodes()][:22], flush=True)
+else: print('info  no VGMdb match shown', flush=True)
+for _ in range(4): sh('input swipe 540 600 540 1900 200')
+if go('Edit', 'open album editor'): shot('edit-album'); go('Cancel')
+hide = scroll('Hide matches', 8)
+if hide: tap(hide)
+row = scroll('01', 6)
 check(bool(row), 'track list shown')
 if row:
+    row = (row[0] + 230, row[1])   # the title, not the number
     tap(row)
     if alive('tap a track'):
         shot('track-tapped'); check(playing(), 'tapping a track plays it')
         tap(row); alive('tap the track again'); check(not playing(), 'tapping it again stops it')
         if go('Edit track'):
             shot('edit-track'); go('Cancel')
-if go('Edit', 'open album editor'): shot('edit-album'); go('Cancel')
 go('Game Music', last=True); go('Scan disc for music'); time.sleep(3); shot('game-music-dark')
 row = find('Track 02')
 if row:

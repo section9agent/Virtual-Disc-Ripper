@@ -47,3 +47,6 @@ jobs:
         with:
           name: smoke-screenshots
           path: shots
+      - name: Screenshot previews
+        if: always()
+        run: pip install -q pillow && python3 smoketest/preview.py shots

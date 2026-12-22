@@ -28,7 +28,7 @@ public final class AlbumInfo {
         if (catalogNumber != null && !catalogNumber.isEmpty()) sb.append(" ").append(catalogNumber);
         if (format != null && !format.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(format);
         if (discTotal > 1) sb.append(sb.length() > 0 ? " · " : "").append("Disc ").append(discNumber).append("/").append(discTotal);
-        sb.append(sb.length() > 0 ? " · " : "").append(tracks.size()).append(" tracks");
+        if (!tracks.isEmpty()) sb.append(sb.length() > 0 ? " · " : "").append(tracks.size()).append(" tracks");
         return sb.toString();
     }
 

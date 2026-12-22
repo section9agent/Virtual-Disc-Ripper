@@ -12,7 +12,7 @@ public final class Metadata {
     private Metadata() {}
 
     public static final class Settings {
-        public boolean musicBrainz = true, gnudb = true, discogs = true;
+        public boolean musicBrainz = true, gnudb = true, discogs = true, vgmdb = true;
         public String gnudbEmail = "";
         /** "gnudb.gnudb.org" (needs your email) or "freedb.dbpoweramp.com". */
         public String cddbServer = "gnudb.gnudb.org";
@@ -425,6 +425,114 @@ public final class Metadata {
 
     static String stripDiscogsNum(String s) {
         return s == null ? null : s.replaceAll("\\s*\\(\\d+\\)$", "").trim();
+    }
+
+    // =============================================================== VGMdb (game soundtracks)
+
+    // VGMdb has no API of its own; vgmdb.info is the open-source JSON bridge to it (github.com/hufman/vgmdb)
+    private static final String VG = "https://vgmdb.info/";
+
+    /** English name if there is one, then romanised, then whatever is listed. */
+    static String vgmName(Map<String, Object> names) {
+        if (names == null) return null;
+        for (String k : new String[]{"en", "English", "ja-latn", "Romaji"}) {
+            String v = MiniJson.s(names, k);
+            if (v != null && !v.trim().isEmpty()) return v.trim();
+        }
+        for (Object v : names.values()) if (v != null && !v.toString().trim().isEmpty()) return v.toString().trim();
+        return null;
+    }
+
+    private static Object vgmGet(String path) throws IOException {
+        Http.Response r = Http.getOnce(VG + path);
+        if (r.code != 200) throw new IOException("VGMdb service answered HTTP " + r.code);
+        try {
+            return MiniJson.parse(r.text());
+        } catch (RuntimeException e) {
+            throw new IOException("VGMdb service sent an unreadable answer");
+        }
+    }
+
+    /** Album title / catalog number search. Results need vgmdbAlbum() for tracks. */
+    public static List<AlbumInfo> vgmdbSearch(String query) throws IOException {
+        if (query == null || query.trim().isEmpty()) return new ArrayList<>();
+        return parseVgmdbSearch(vgmGet("search/albums?q=" + Http.enc(query.trim()) + "&format=json"));
+    }
+
+    static List<AlbumInfo> parseVgmdbSearch(Object root) {
+        List<AlbumInfo> out = new ArrayList<>();
+        for (Object it : MiniJson.a(MiniJson.o(root, "results"), "albums")) {
+            String link = MiniJson.s(it, "link"); // "album/79"
+            if (link == null || !link.contains("/")) continue;
+            AlbumInfo a = new AlbumInfo();
+            a.source = "VGMdb";
+            a.id = link.substring(link.lastIndexOf('/') + 1);
+            a.title = vgmName(MiniJson.o(it, "titles"));
+            a.date = MiniJson.s(it, "release_date");
+            a.catalogNumber = MiniJson.s(it, "catalog");
+            a.format = MiniJson.s(it, "media_format");
+            a.url = "https://vgmdb.net/album/" + a.id;
+            out.add(a);
+        }
+        return out;
+    }
+
+    public static AlbumInfo vgmdbAlbum(String id, int audioTracks) throws IOException {
+        return parseVgmdbAlbum(vgmGet("album/" + Http.enc(id) + "?format=json"), id, audioTracks);
+    }
+
+    private static String vgmPeople(Object root, String key) {
+        StringBuilder sb = new StringBuilder();
+        List<Object> l = MiniJson.a(root, key);
+        if (l.size() > 4) return "Various Artists";
+        for (Object p : l) {
+            String n = vgmName(MiniJson.o(p, "names"));
+            if (n != null) sb.append(sb.length() > 0 ? ", " : "").append(n);
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
+    static AlbumInfo parseVgmdbAlbum(Object root, String id, int audioTracks) {
+        AlbumInfo a = new AlbumInfo();
+        a.source = "VGMdb";
+        a.id = id;
+        a.title = vgmName(MiniJson.o(root, "names"));
+        if (a.title == null) a.title = MiniJson.s(root, "name");
+        String composer = vgmPeople(root, "composers");
+        a.label = vgmName(MiniJson.o(MiniJson.o(root, "publisher"), "names"));
+        a.artist = composer != null ? composer : vgmPeople(root, "performers");
+        if (a.artist == null) a.artist = a.label;
+        a.date = MiniJson.s(root, "release_date");
+        a.catalogNumber = MiniJson.s(root, "catalog");
+        a.format = MiniJson.s(root, "media_format");
+        String cat = MiniJson.s(root, "category");
+        a.genre = "Game".equals(cat) || cat == null ? "Game" : cat;
+        a.coverUrl = MiniJson.s(root, "picture_small"); // the medium size; full scans can be 10 MB+
+        a.thumbUrl = MiniJson.s(root, "picture_thumb");
+        List<Object> discs = MiniJson.a(root, "discs");
+        a.discTotal = Math.max(1, discs.size());
+        int pick = 0;
+        for (int i = 0; i < discs.size(); i++)
+            if (MiniJson.a(discs.get(i), "tracks").size() == audioTracks) { pick = i; break; }
+        a.discNumber = pick + 1;
+        if (!discs.isEmpty()) for (Object t : MiniJson.a(discs.get(pick), "tracks")) {
+            AlbumInfo.TrackInfo ti = new AlbumInfo.TrackInfo();
+            ti.title = vgmName(MiniJson.o(t, "names"));
+            ti.artist = a.artist;
+            ti.composer = "Various Artists".equals(composer) ? null : composer;
+            a.tracks.add(ti);
+        }
+        a.url = "https://vgmdb.net/album/" + id;
+        return a;
+    }
+
+    /** Best guess at a title from a file name: "CyberSled (USA) [SLUS-00012].cue" -> "Cyber Sled". */
+    public static String titleFromFile(String name) {
+        String s = name.replaceAll("\\.[A-Za-z0-9]{1,4}$", "");
+        s = s.replaceAll("\\([^)]*\\)|\\[[^\\]]*\\]", " ").replace('_', ' ').replace('.', ' ');
+        s = s.replaceAll("(?i)\\b(disc|disk|cd)\\s*\\d+\\b", " ");
+        s = s.replaceAll("(?<=[a-z])(?=[A-Z])", " ");
+        return s.replaceAll("\\s+", " ").replaceAll("^[ -]+|[ -]+$", "");
     }
 
     // =============================================================== cover art
