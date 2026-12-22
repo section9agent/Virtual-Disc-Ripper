@@ -38,7 +38,8 @@ def nodes():
 
 def find(label, tries=8, last=False):
     for _ in range(tries):
-        hit = [b for t, d, b in nodes() if label in (t, d)] or [b for t, d, b in nodes() if t.startswith(label)]
+        hit = [b for t, d, b in nodes() if label in (t, d)] or [b for t, d, b in nodes() if t.startswith(label)] \
+            or [b for t, d, b in nodes() if d.startswith(label + ',')]   # Android's picker: "name, size, date"
         if hit:
             x1, y1, x2, y2 = hit[-1 if last else 0]
             return (x1 + x2) // 2, (y1 + y2) // 2
