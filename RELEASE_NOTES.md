@@ -2,7 +2,9 @@
 
 Mount CD images as virtual drives on Android and rip them like real CDs.
 
-**New in 1.3.0: preview before you save.** Every item the Game Music scan finds has a play button: CD audio, ADX, XA, VAG, ADS, HCA and more (via vgmstream), including each track inside AFS archives. Tick or untick anything, or use All / None, before you create the zip.
+**New in 1.4.0: new look.** Light mode is *Aero gloss* (sky blue, glossy glass cards, orb buttons) and dark mode is *Gloss console* (piano black with a sheen, chrome and candy-red buttons). It follows your phone's light/dark setting, or pick one in Settings → Appearance.
+
+**1.3.0: preview before you save.** Every item the Game Music scan finds has a play button: CD audio, ADX, XA, VAG, ADS, HCA and more (via vgmstream), including each track inside AFS archives. Tick or untick anything, or use All / None, before you create the zip.
 
 **1.2.0: Downloads folder.** Turn on "All files access" and the Library can scan your Downloads folder (or all of your phone storage) directly. Rips can also be saved straight to Music or Download.
 

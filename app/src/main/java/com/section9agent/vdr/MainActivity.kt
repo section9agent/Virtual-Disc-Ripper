@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,9 @@ import com.section9agent.vdr.ui.LibraryScreen
 import com.section9agent.vdr.ui.Neon
 import com.section9agent.vdr.ui.SettingsScreen
 import com.section9agent.vdr.ui.VdrTheme
+import com.section9agent.vdr.ui.isDarkMode
+import com.section9agent.vdr.ui.gloss
+import com.section9agent.vdr.ui.LocalPalette
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -55,7 +59,19 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         handleIntent(intent)
         val app = application as VdrApp
-        setContent { VdrTheme { Root(app) } }
+        setContent {
+            val dark = isDarkMode(app.prefs.themeMode)
+            LaunchedEffect(dark) {
+                // status/navigation bar icons follow the app's own light/dark choice
+                enableEdgeToEdge(
+                    statusBarStyle = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+                    navigationBarStyle = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                )
+            }
+            VdrTheme(dark) { Root(app) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -150,7 +166,7 @@ class MainActivity : ComponentActivity() {
             Scaffold(
                 containerColor = Color.Transparent,
                 bottomBar = {
-                    NavigationBar(containerColor = Neon.Surface) {
+                    NavigationBar(containerColor = Neon.Surface, modifier = Modifier.gloss(LocalPalette.current.gloss * 0.8f)) {
                         val colors = NavigationBarItemDefaults.colors(indicatorColor = Neon.SurfaceHi, selectedIconColor = Neon.Cyan, selectedTextColor = Neon.Cyan)
                         NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, colors = colors,
                             icon = { Icon(Icons.Filled.LibraryMusic, null) }, label = { Text("Library") })

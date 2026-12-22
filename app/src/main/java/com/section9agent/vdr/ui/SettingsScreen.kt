@@ -43,7 +43,7 @@ private const val PAYPAL = "https://www.paypal.com/donate/?business=section9agen
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface), modifier = Modifier.fillMaxWidth()) {
+    GlossCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title.uppercase(), color = Neon.Cyan, fontWeight = FontWeight.Bold, fontSize = 13.sp, letterSpacing = 1.5.sp)
             content()
@@ -73,6 +73,16 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Settings", fontSize = 24.sp, fontWeight = FontWeight.Black)
+
+        Section("Appearance") {
+            Text("Light mode is Aero gloss, dark mode is Gloss console. \"System\" follows your phone's light/dark setting.",
+                color = Neon.Muted, fontSize = 13.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = p.themeMode == "system", onClick = { p.themeMode = "system"; p.save() }, label = { Text("System") })
+                FilterChip(selected = p.themeMode == "light", onClick = { p.themeMode = "light"; p.save() }, label = { Text("Light · Aero gloss") })
+                FilterChip(selected = p.themeMode == "dark", onClick = { p.themeMode = "dark"; p.save() }, label = { Text("Dark · Gloss console") })
+            }
+        }
 
         Section("File access") {
             Text(if (allFiles) "All files access is on: the app can read Downloads and any other folder directly."
@@ -154,7 +164,7 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
 
         Section("About") {
             Text("Virtual Disc Ripper ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold, fontSize = 17.sp,
-                style = androidx.compose.ui.text.TextStyle(brush = Neon.Sunset))
+                style = androidx.compose.ui.text.TextStyle(brush = Neon.Headline))
             Text("Coded by Claude & Emmanuel Hoachlander", fontSize = 14.sp)
             Text("Mount CD images as virtual drives and rip them like real discs.", color = Neon.Muted, fontSize = 13.sp)
             Spacer(Modifier.height(4.dp))
@@ -173,7 +183,7 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text("If this app is useful to you, a donation helps keep it going.", fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { open(PAYPAL) }, colors = ButtonDefaults.buttonColors(containerColor = Neon.Pink)) { Text("Donate with PayPal") }
+                GlossButton(onClick = { open(PAYPAL) }, color = Neon.Pink) { Text("Donate with PayPal") }
                 OutlinedButton(onClick = { open("https://github.com/${BuildConfig.GITHUB_REPO}") }) { Text("GitHub") }
             }
         }

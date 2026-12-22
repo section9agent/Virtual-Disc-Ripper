@@ -1,76 +1,280 @@
 package com.section9agent.vdr.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-object Neon {
-    val Bg = Color(0xFF0B0820)
-    val Surface = Color(0xFF160F33)
-    val SurfaceHi = Color(0xFF211852)
-    val Blue = Color(0xFF2F8BFF)
-    val Pink = Color(0xFFFF2FA8)
-    val Cyan = Color(0xFF00E5FF)
-    val Purple = Color(0xFF8A4DFF)
-    val Text = Color(0xFFE8E4FF)
-    val Muted = Color(0xFF9C94C9)
-    val Good = Color(0xFF3CFFB0)
-    val Bad = Color(0xFFFF5470)
-    val Sunset = Brush.horizontalGradient(listOf(Pink, Purple, Blue, Cyan))
-}
-
-private val scheme = darkColorScheme(
-    primary = Neon.Blue,
-    onPrimary = Color.White,
-    secondary = Neon.Pink,
-    onSecondary = Color.White,
-    tertiary = Neon.Cyan,
-    background = Neon.Bg,
-    onBackground = Neon.Text,
-    surface = Neon.Surface,
-    onSurface = Neon.Text,
-    surfaceVariant = Neon.SurfaceHi,
-    onSurfaceVariant = Neon.Muted,
-    surfaceContainer = Neon.Surface,
-    surfaceContainerHigh = Neon.SurfaceHi,
-    surfaceContainerHighest = Neon.SurfaceHi,
-    surfaceContainerLow = Neon.Surface,
-    outline = Color(0xFF4A3F86),
-    error = Neon.Bad
+/**
+ * Two looks, picked like a phone's light/dark theme:
+ *  - Light = "Aero gloss": sky-blue backdrop, glossy white glass cards, glossy green/blue orb buttons.
+ *  - Dark  = "Gloss pro console": piano-black panels with a sheen, chrome-white and candy-red buttons.
+ */
+data class Palette(
+    val dark: Boolean,
+    val bg: Color,               // solid fallback
+    val backdrop: Brush,         // whole-screen background
+    val glow: Color,             // soft light spot on the backdrop
+    val card: Brush,             // card fill (top -> bottom)
+    val cardRaised: Brush,       // selected / playing card
+    val cardBorder: Color,
+    val cardShadow: Color,
+    val gloss: Float,            // strength of the top-half highlight
+    val surface: Color,          // flat surface (nav bar, tabs)
+    val surfaceHi: Color,
+    val primary: Color,          // main buttons (Rip, Look up)
+    val onPrimary: Color,
+    val accent: Color,           // second accent (rip button, progress, ticks)
+    val onAccent: Color,
+    val info: Color,             // icons, links, highlights
+    val text: Color,
+    val muted: Color,
+    val good: Color,
+    val bad: Color,
+    val warn: Color,
+    val headline: Brush,         // big app titles
+    val artBg: Color,
 )
 
-private val type = Typography().let { t ->
-    t.copy(
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
-        labelSmall = t.labelSmall.copy(fontFamily = FontFamily.Monospace)
-    )
+private val AeroLight = Palette(
+    dark = false,
+    bg = Color(0xFFBFE6FF),
+    backdrop = Brush.verticalGradient(listOf(Color(0xFF3FB6FF), Color(0xFF9FDBFF), Color(0xFFD6F0FF), Color(0xFFEFF9FF))),
+    glow = Color.White,
+    card = Brush.verticalGradient(listOf(Color(0xF7FFFFFF), Color(0xE6E2F2FF))),
+    cardRaised = Brush.verticalGradient(listOf(Color(0xFFF2FAFF), Color(0xFFC4E3FF))),
+    cardBorder = Color(0xFFFFFFFF),
+    cardShadow = Color(0x55005AA0),
+    gloss = 0.55f,
+    surface = Color(0xF2F4FBFF),
+    surfaceHi = Color(0xFFD7EDFF),
+    primary = Color(0xFF1FA3E8),
+    onPrimary = Color.White,
+    accent = Color(0xFF3DB834),
+    onAccent = Color.White,
+    info = Color(0xFF0A74C2),
+    text = Color(0xFF0B3D6E),
+    muted = Color(0xFF4D7398),
+    good = Color(0xFF248F24),
+    bad = Color(0xFFD02E46),
+    warn = Color(0xFFA35F00),
+    headline = Brush.verticalGradient(listOf(Color(0xFF2FB2F5), Color(0xFF0B5BA8))),
+    artBg = Color(0xFF1E7FD6),
+)
+
+private val GlossDark = Palette(
+    dark = true,
+    bg = Color(0xFF07090D),
+    backdrop = Brush.verticalGradient(listOf(Color(0xFF161C27), Color(0xFF0B0E14), Color(0xFF05070A))),
+    glow = Color(0xFF2A3446),
+    card = Brush.verticalGradient(listOf(Color(0xFF262E3C), Color(0xFF12161E))),
+    cardRaised = Brush.verticalGradient(listOf(Color(0xFF34202A), Color(0xFF171A22))),
+    cardBorder = Color(0xFF323C4E),
+    cardShadow = Color(0xCC000000),
+    gloss = 0.16f,
+    surface = Color(0xFF12161E),
+    surfaceHi = Color(0xFF242C3A),
+    primary = Color(0xFFF2F4F7),
+    onPrimary = Color(0xFF0B0E14),
+    accent = Color(0xFFFF4655),
+    onAccent = Color.White,
+    info = Color(0xFFA9C1E8),
+    text = Color(0xFFEEF2F8),
+    muted = Color(0xFF8792A6),
+    good = Color(0xFF3DDC97),
+    bad = Color(0xFFFF5A6A),
+    warn = Neon.Warn,
+    headline = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFB8C2D3), Color(0xFF8A96AB))),
+    artBg = Color(0xFF2F6BFF),
+)
+
+val LocalPalette = staticCompositionLocalOf { GlossDark }
+
+/**
+ * Color names used across the screens. They read the active palette, so every screen follows
+ * light/dark automatically. (Names kept from the first theme so the screens didn't need rewriting.)
+ */
+object Neon {
+    val P: Palette @Composable @ReadOnlyComposable get() = LocalPalette.current
+    val Bg: Color @Composable @ReadOnlyComposable get() = P.bg
+    val Surface: Color @Composable @ReadOnlyComposable get() = P.surface
+    val SurfaceHi: Color @Composable @ReadOnlyComposable get() = P.surfaceHi
+    val Blue: Color @Composable @ReadOnlyComposable get() = P.primary
+    val Pink: Color @Composable @ReadOnlyComposable get() = P.accent
+    val Cyan: Color @Composable @ReadOnlyComposable get() = P.info
+    val Purple: Color @Composable @ReadOnlyComposable get() = P.artBg
+    val Text: Color @Composable @ReadOnlyComposable get() = P.text
+    val Muted: Color @Composable @ReadOnlyComposable get() = P.muted
+    val Good: Color @Composable @ReadOnlyComposable get() = P.good
+    val Bad: Color @Composable @ReadOnlyComposable get() = P.bad
+    val Warn: Color @Composable @ReadOnlyComposable get() = P.warn
+    val Headline: Brush @Composable @ReadOnlyComposable get() = P.headline
 }
 
 val Mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
 
-@Composable
-fun VdrTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, typography = type, content = content)
+private val type = Typography().let { t ->
+    t.copy(
+        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp),
+        labelSmall = t.labelSmall.copy(fontFamily = FontFamily.Monospace)
+    )
 }
 
-/** Dark synthwave backdrop: deep purple fading to near-black with a faint sunset glow at the bottom. */
+/** mode: "system", "light" or "dark". */
+@Composable
+fun isDarkMode(mode: String): Boolean = when (mode) {
+    "light" -> false
+    "dark" -> true
+    else -> isSystemInDarkTheme()
+}
+
+@Composable
+fun VdrTheme(dark: Boolean, content: @Composable () -> Unit) {
+    val p = if (dark) GlossDark else AeroLight
+    val scheme = if (dark) darkColorScheme(
+        primary = p.primary, onPrimary = p.onPrimary, secondary = p.accent, onSecondary = p.onAccent, tertiary = p.info,
+        background = p.bg, onBackground = p.text, surface = p.surface, onSurface = p.text,
+        surfaceVariant = p.surfaceHi, onSurfaceVariant = p.muted, surfaceContainer = p.surface,
+        surfaceContainerHigh = p.surfaceHi, surfaceContainerHighest = p.surfaceHi, surfaceContainerLow = p.surface,
+        outline = Color(0xFF3A4558), error = p.bad
+    ) else lightColorScheme(
+        primary = p.primary, onPrimary = p.onPrimary, secondary = p.accent, onSecondary = p.onAccent, tertiary = p.info,
+        background = p.bg, onBackground = p.text, surface = p.surface, onSurface = p.text,
+        surfaceVariant = p.surfaceHi, onSurfaceVariant = p.muted, surfaceContainer = p.surface,
+        surfaceContainerHigh = p.surfaceHi, surfaceContainerHighest = p.surfaceHi, surfaceContainerLow = p.surface,
+        outline = Color(0xFF8DBDE6), error = p.bad
+    )
+    CompositionLocalProvider(LocalPalette provides p) {
+        MaterialTheme(colorScheme = scheme, typography = type, content = content)
+    }
+}
+
+/** Full-screen backdrop: sky with soft sun glints (light) or piano black with a top light (dark). */
 @Composable
 fun Backdrop(content: @Composable BoxScope.() -> Unit) {
+    val p = LocalPalette.current
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF140A36), Neon.Bg, Neon.Bg, Color(0xFF1E0A36))))
+            .background(p.backdrop)
+            .drawWithContent {
+                val w = size.width
+                val h = size.height
+                if (p.dark) {
+                    drawRect(Brush.radialGradient(listOf(p.glow.copy(alpha = 0.9f), Color.Transparent),
+                        center = Offset(w * 0.5f, -h * 0.05f), radius = w * 0.9f))
+                } else {
+                    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f), Color.Transparent),
+                        center = Offset(w * 0.88f, h * 0.06f), radius = w * 0.35f))
+                    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent),
+                        center = Offset(w * 0.08f, h * 0.62f), radius = w * 0.22f))
+                    drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent),
+                        center = Offset(w * 0.75f, h * 0.85f), radius = w * 0.18f))
+                }
+                drawContent()
+            }
     ) { content() }
+}
+
+/** The shine across the top half of glossy things (drawn over the fill, under the text). */
+fun Modifier.gloss(strength: Float): Modifier = drawBehind {
+    if (strength > 0f) drawRect(
+        Brush.verticalGradient(listOf(Color.White.copy(alpha = strength), Color.White.copy(alpha = strength * 0.08f)),
+            startY = 0f, endY = size.height * 0.5f),
+        size = Size(size.width, size.height * 0.5f)
+    )
+}
+
+/** Glossy card used everywhere instead of a flat Material card. */
+@Composable
+fun GlossCard(
+    modifier: Modifier = Modifier,
+    raised: Boolean = false,
+    radius: Dp = 18.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val p = LocalPalette.current
+    val shape = RoundedCornerShape(radius)
+    Column(
+        modifier
+            .shadow(if (raised) 12.dp else 8.dp, shape, ambientColor = p.cardShadow, spotColor = p.cardShadow)
+            .clip(shape)
+            .background(if (raised) p.cardRaised else p.card)
+            .border(1.dp, if (raised && p.dark) p.accent.copy(alpha = 0.55f) else p.cardBorder, shape)
+            .gloss(p.gloss * if (raised) 1.1f else 1f),
+        content = content
+    )
+}
+
+/** Glossy orb-style button (light) / chrome or candy button (dark). */
+@Composable
+fun GlossButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = LocalPalette.current.primary,
+    shape: Shape = RoundedCornerShape(26.dp),
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val p = LocalPalette.current
+    val base = if (enabled) color else color.copy(alpha = 0.35f)
+    val top = lerp(base, Color.White, if (p.dark) 0.35f else 0.45f)
+    val bottom = lerp(base, Color.Black, 0.25f)
+    val onColor = when {
+        color == p.primary -> p.onPrimary
+        color == p.accent -> p.onAccent
+        else -> if ((color.red * 0.299f + color.green * 0.587f + color.blue * 0.114f) > 0.6f) Color(0xFF0B0E14) else Color.White
+    }
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = shape,
+        contentPadding = contentPadding,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent, contentColor = onColor,
+            disabledContainerColor = Color.Transparent, disabledContentColor = onColor.copy(alpha = 0.6f)
+        ),
+        modifier = modifier
+            .shadow(if (enabled) 6.dp else 0.dp, shape, ambientColor = base, spotColor = base)
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(top, base, bottom)))
+            .border(1.dp, lerp(base, Color.White, 0.5f).copy(alpha = 0.8f), shape)
+            .gloss(if (p.dark) 0.28f else 0.5f),
+        content = content
+    )
 }

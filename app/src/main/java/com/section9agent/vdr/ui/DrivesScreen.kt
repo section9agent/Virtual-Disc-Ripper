@@ -132,7 +132,7 @@ fun DriveScreen(app: VdrApp, d: Drive) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // ------------------------------------------------ album header
         item(key = "head") {
-            Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface)) {
+            GlossCard() {
                 Column(Modifier.padding(12.dp)) {
                     Row {
                         CoverArt(d, Modifier.size(112.dp))
@@ -163,8 +163,8 @@ fun DriveScreen(app: VdrApp, d: Drive) {
                     }
                     Spacer(Modifier.height(10.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(onClick = { scope.launch { app.drives.lookup(d) } }, enabled = !d.lookupBusy,
-                            colors = ButtonDefaults.buttonColors(containerColor = Neon.Blue)) {
+                        GlossButton(onClick = { scope.launch { app.drives.lookup(d) } }, enabled = !d.lookupBusy,
+                            color = Neon.Blue) {
                             Icon(Icons.Filled.Search, null); Spacer(Modifier.width(6.dp)); Text("Look up")
                         }
                         OutlinedButton(onClick = { editAlbum = true }) { Icon(Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text("Edit") }
@@ -180,7 +180,7 @@ fun DriveScreen(app: VdrApp, d: Drive) {
                     }
                     if (d.lookupMessage.isNotBlank()) Text(d.lookupMessage, color = Neon.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     d.arReport?.message?.let { Text("AccurateRip: $it", color = Neon.Cyan, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) }
-                    for (w in d.disc.warnings) Text("⚠ $w", color = Color(0xFFFFC857), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    for (w in d.disc.warnings) Text("⚠ $w", color = Neon.Warn, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     if (showIds) {
                         Spacer(Modifier.height(6.dp))
                         Text("MusicBrainz  ${d.ids.musicBrainz}\nCDDB         ${d.ids.cddbHex()}\nTOC          ${d.ids.musicBrainzToc}", style = Mono, color = Neon.Muted)
@@ -237,7 +237,7 @@ private fun CoverArt(d: Drive, modifier: Modifier) {
 
 @Composable
 private fun CandidateCard(a: AlbumInfo, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = Neon.SurfaceHi)) {
+    GlossCard(Modifier.fillMaxWidth().clickable(onClick = onClick), raised = true) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             val color = when (a.source) { "MusicBrainz" -> Neon.Pink; "Discogs" -> Neon.Cyan; "GnuDB" -> Neon.Blue; else -> Neon.Muted }
             Box(Modifier.background(color.copy(alpha = 0.18f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) {
@@ -256,7 +256,7 @@ private fun CandidateCard(a: AlbumInfo, onClick: () -> Unit) {
 private fun TrackItem(app: VdrApp, d: Drive, r: TrackRow, onEdit: () -> Unit) {
     val t = r.track
     val playing = app.player.isPlaying(d, t.number)
-    Card(colors = CardDefaults.cardColors(containerColor = if (playing) Neon.SurfaceHi else Neon.Surface)) {
+    GlossCard(raised = playing) {
         Row(Modifier.padding(start = 2.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = r.selected && t.audio, onCheckedChange = { r.selected = it }, enabled = t.audio,
                 colors = CheckboxDefaults.colors(checkedColor = Neon.Pink))
@@ -290,7 +290,7 @@ private fun RipPanel(app: VdrApp, d: Drive) {
     val ctx = LocalContext.current
     val p = app.prefs
     val outFolder = rememberOutputPicker(app)
-    Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface), modifier = Modifier.padding(top = 6.dp)) {
+    GlossCard(modifier = Modifier.padding(top = 6.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("Rip", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Spacer(Modifier.height(6.dp))
@@ -332,11 +332,11 @@ private fun RipPanel(app: VdrApp, d: Drive) {
                 else -> {
                     if (s is RipState.Done) Text(s.message, color = if (s.ok) Neon.Good else Neon.Bad, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
                     val n = d.selectedRows().size
-                    Button(
+                    GlossButton(
                         onClick = { if (out == null) outFolder() else RipService.start(ctx, d) },
                         enabled = n > 0 && p.formats().isNotEmpty(),
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Neon.Pink)
+                        color = Neon.Pink
                     ) {
                         Text(if (p.singleFile) "Rip disc to one file" else "Rip $n track${if (n == 1) "" else "s"}", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }

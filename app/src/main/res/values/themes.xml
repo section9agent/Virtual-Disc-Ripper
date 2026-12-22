@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Vdr" parent="android:Theme.Material.NoActionBar">
+    <!-- Light: Aero gloss sky (shown for a moment before the app draws) -->
+    <style name="Theme.Vdr" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/vdr_bg</item>
-        <item name="android:statusBarColor">@color/vdr_bg</item>
-        <item name="android:navigationBarColor">@color/vdr_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
-    <color name="vdr_bg">#0B0820</color>
+    <color name="vdr_bg">#9FDBFF</color>
     <color name="vdr_icon_bg">#120A2E</color>
 </resources>

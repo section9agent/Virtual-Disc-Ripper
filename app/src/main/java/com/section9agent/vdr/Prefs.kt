@@ -48,6 +48,8 @@ class Prefs(context: Context) {
     var discogsToken by mutableStateOf(str("discogsToken", ""))
 
     var autoUpdate by mutableStateOf(sp.getBoolean("autoUpdate", true))
+    /** "system", "light" (Aero gloss) or "dark" (Gloss console). */
+    var themeMode by mutableStateOf(str("themeMode", "system"))
 
     fun save() {
         sp.edit()
@@ -63,6 +65,7 @@ class Prefs(context: Context) {
             .putBoolean("useMB", useMusicBrainz).putBoolean("useGnudb", useGnudb).putBoolean("useDiscogs", useDiscogs)
             .putString("gnudbEmail", gnudbEmail).putString("cddbServer", cddbServer).putString("discogsToken", discogsToken)
             .putBoolean("autoUpdate", autoUpdate)
+            .putString("themeMode", themeMode)
             .apply()
     }
 

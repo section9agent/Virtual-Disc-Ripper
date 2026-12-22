@@ -110,12 +110,12 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("VIRTUAL DISC RIPPER", style = androidx.compose.ui.text.TextStyle(brush = Neon.Sunset, fontSize = 24.sp,
+            Text("VIRTUAL DISC RIPPER", style = androidx.compose.ui.text.TextStyle(brush = Neon.Headline, fontSize = 24.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 2.sp))
             Text("Mount CD images and rip them like real discs", color = Neon.Muted, fontSize = 13.sp)
             Spacer(Modifier.size(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { addFolder.launch(null) }, colors = ButtonDefaults.buttonColors(containerColor = Neon.Blue)) {
+                GlossButton(onClick = { addFolder.launch(null) }, color = Neon.Blue) {
                     Icon(Icons.Filled.CreateNewFolder, null); Spacer(Modifier.width(6.dp)); Text("Add folder")
                 }
                 OutlinedButton(onClick = onOpenFiles) {
@@ -124,14 +124,14 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
             }
             if (busy) { Spacer(Modifier.size(8.dp)); LinearProgressIndicator(Modifier.fillMaxWidth(), color = Neon.Pink) }
             Spacer(Modifier.size(10.dp))
-            Card(colors = CardDefaults.cardColors(containerColor = Neon.SurfaceHi)) {
+            GlossCard(raised = true) {
                 Column(Modifier.padding(12.dp)) {
                     Text("Downloads folder", fontWeight = FontWeight.Bold)
                     if (!allFiles) {
                         Text("Android's folder picker won't open Downloads. Turn on \"All files access\" for this app " +
                                 "(the switch opens in Android settings, then come back here).", color = Neon.Muted, fontSize = 13.sp)
                         Spacer(Modifier.size(6.dp))
-                        Button(onClick = requestAllFiles, colors = ButtonDefaults.buttonColors(containerColor = Neon.Pink)) { Text("Allow all files access") }
+                        GlossButton(onClick = requestAllFiles, color = Neon.Pink) { Text("Allow all files access") }
                     } else {
                         val dl = Storage.downloads.absolutePath
                         if (dl in app.prefs.libraryFolders) Text("Downloads is in your library ✓", color = Neon.Good, fontSize = 13.sp)
@@ -139,7 +139,7 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
                             Text("All files access is on.", color = Neon.Good, fontSize = 13.sp)
                             Spacer(Modifier.size(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { addPath(Storage.downloads) }, colors = ButtonDefaults.buttonColors(containerColor = Neon.Blue)) { Text("Add Downloads") }
+                                GlossButton(onClick = { addPath(Storage.downloads) }, color = Neon.Blue) { Text("Add Downloads") }
                                 OutlinedButton(onClick = { addPath(Storage.root) }) { Text("Whole phone storage") }
                             }
                         }
@@ -152,7 +152,7 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
         }
         if (app.prefs.libraryFolders.isEmpty()) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface)) {
+                GlossCard() {
                     Text("Add a folder that holds your disc images and they'll show up here, ready to mount. " +
                             "Or use Open files to pick a cue sheet together with its .bin files.",
                         Modifier.padding(16.dp), color = Neon.Text)
@@ -190,10 +190,7 @@ fun LibraryScreen(app: VdrApp, onMount: (String, FileResolver) -> Unit, onOpenFi
 
 @Composable
 private fun ImageCard(img: Saf.FoundImage, onClick: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Neon.Surface)
-    ) {
+    GlossCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Album, null, tint = Neon.Pink, modifier = Modifier.size(32.dp))
             Spacer(Modifier.width(12.dp))

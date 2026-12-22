@@ -87,7 +87,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "top") {
-            Text("GAME MUSIC", style = androidx.compose.ui.text.TextStyle(brush = Neon.Sunset, fontSize = 22.sp,
+            Text("GAME MUSIC", style = androidx.compose.ui.text.TextStyle(brush = Neon.Headline, fontSize = 22.sp,
                 fontWeight = FontWeight.Black, letterSpacing = 2.sp))
             Text("Sega CD · PlayStation · PlayStation 2 · Dreamcast (Saturn too)", color = Neon.Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
@@ -99,10 +99,10 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
             }
         }
         item(key = "scan") {
-            Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface)) {
+            GlossCard() {
                 Column(Modifier.padding(12.dp)) {
-                    Button(onClick = { app.player.stop(); scope.launch { dm.scanGame(d) } }, enabled = !d.gameBusy,
-                        colors = ButtonDefaults.buttonColors(containerColor = Neon.Blue), modifier = Modifier.fillMaxWidth()) {
+                    GlossButton(onClick = { app.player.stop(); scope.launch { dm.scanGame(d) } }, enabled = !d.gameBusy,
+                        color = Neon.Blue, modifier = Modifier.fillMaxWidth()) {
                         Text(if (scan == null) "Scan disc for music" else "Scan again")
                     }
                     if (d.gameBusy) LinearProgressIndicator(progress = { d.gameProgress }, Modifier.fillMaxWidth().padding(top = 8.dp), color = Neon.Pink)
@@ -118,7 +118,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                         }
                         val info = listOf(scan.serial, scan.region).filter { it.isNotBlank() }.joinToString(" · ")
                         if (info.isNotBlank()) Text(info, style = Mono, color = Neon.Muted)
-                        for (n in scan.notes) Text("• $n", color = Color(0xFFFFC857), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        for (n in scan.notes) Text("• $n", color = Neon.Warn, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
@@ -151,7 +151,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                 val pl = app.player
                 val playing = pl.isPlayingGame(d, i)
                 val err = pl.gameErrors["${d.id}:$i"]
-                Card(colors = CardDefaults.cardColors(containerColor = if (playing) Neon.SurfaceHi else Neon.Surface)) {
+                GlossCard(raised = playing) {
                     Column(Modifier.padding(end = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = d.gameSelected.getOrElse(i) { false }, onCheckedChange = { v -> d.gameSelected[i] = v },
@@ -176,13 +176,13 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                                 }
                             }
                         } else if (err != null) {
-                            Text(err, color = Color(0xFFFFC857), fontSize = 12.sp, modifier = Modifier.padding(start = 14.dp, end = 10.dp, bottom = 8.dp))
+                            Text(err, color = Neon.Warn, fontSize = 12.sp, modifier = Modifier.padding(start = 14.dp, end = 10.dp, bottom = 8.dp))
                         }
                     }
                 }
             }
             item(key = "save") {
-                Card(colors = CardDefaults.cardColors(containerColor = Neon.Surface), modifier = Modifier.padding(top = 6.dp)) {
+                GlossCard(modifier = Modifier.padding(top = 6.dp)) {
                     Column(Modifier.padding(12.dp)) {
                         val n = d.gameSelected.count { it }
                         val bytes = scan.items.indices.filter { d.gameSelected.getOrElse(it) { false } }.sumOf { scan.items[it].size }
@@ -204,9 +204,9 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                             is RipState.Queued -> Text("Waiting for another job to finish…", color = Neon.Muted)
                             else -> {
                                 if (s is RipState.Done) Text(s.message, color = if (s.ok) Neon.Good else Neon.Bad, fontSize = 13.sp)
-                                Button(onClick = { if (out == null) pickOut() else RipService.startPack(ctx, d) }, enabled = n > 0,
+                                GlossButton(onClick = { if (out == null) pickOut() else RipService.startPack(ctx, d) }, enabled = n > 0,
                                     modifier = Modifier.fillMaxWidth().height(52.dp).padding(top = 6.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Neon.Pink)) {
+                                    color = Neon.Pink) {
                                     Text("Save music zip", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
