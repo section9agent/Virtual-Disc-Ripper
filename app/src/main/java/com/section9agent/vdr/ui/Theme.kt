@@ -117,7 +117,7 @@ private val GlossDark = Palette(
     muted = Color(0xFF8792A6),
     good = Color(0xFF3DDC97),
     bad = Color(0xFFFF5A6A),
-    warn = Neon.Warn,
+    warn = Color(0xFFFFC857),
     headline = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFB8C2D3), Color(0xFF8A96AB))),
     artBg = Color(0xFF2F6BFF),
 )
