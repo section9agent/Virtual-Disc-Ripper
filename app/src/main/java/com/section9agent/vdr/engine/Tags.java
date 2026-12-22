@@ -7,6 +7,8 @@ import java.util.List;
 public final class Tags {
     public String title, artist, album, albumArtist, date, genre, comment, composer, isrc;
     public String label, catalogNumber, barcode;
+    /** Name of the disc image (no extension), for file and folder names only; not written as a tag. */
+    public String imageName;
     public int trackNumber, trackTotal, discNumber = 1, discTotal = 1;
     public String mbAlbumId, mbTrackId, mbArtistId, mbAlbumArtistId, mbReleaseGroupId, mbDiscId, discogsReleaseId;
     public byte[] cover;
@@ -15,6 +17,7 @@ public final class Tags {
 
     public Tags copy() {
         Tags t = new Tags();
+        t.imageName = imageName;
         t.title = title; t.artist = artist; t.album = album; t.albumArtist = albumArtist; t.date = date;
         t.genre = genre; t.comment = comment; t.composer = composer; t.isrc = isrc; t.label = label;
         t.catalogNumber = catalogNumber; t.barcode = barcode; t.trackNumber = trackNumber; t.trackTotal = trackTotal;

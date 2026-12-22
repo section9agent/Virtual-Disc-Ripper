@@ -18,7 +18,7 @@ public class GameTest {
             for (GameScanner.Item it : r.items)
                 System.out.println("   [" + (it.selected ? "x" : " ") + "] " + it.kind + " " + it.category + " " + it.path + "  — " + it.describe());
             for (String n : r.notes) System.out.println("   note: " + n);
-            File out = new File(D, "packs/" + GamePack.suggestedName(r, f.getName()));
+            File out = new File(D, "packs/" + GamePack.suggestedName(f.getName()));
             try (FileOutputStream os = new FileOutputStream(out)) {
                 GamePack.write(d, r, f.getName(), "1.1.0", os, null);
             }

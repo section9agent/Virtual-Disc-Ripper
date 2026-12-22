@@ -4,7 +4,7 @@ Mount CD images as virtual drives on Android and rip them like real CDs.
 
 **New in 1.5.0:** XA files (and other files holding several songs) list every song inside with its length; tap any song to preview it. Album lookup also searches VGMdb, by disc and by name.
 
-**Fixed in 1.5.0:** crashes when opening Settings or tapping a track. Tapping a track now plays or stops it; the pencil edits it. MusicBrainz lookups that failed with HTTP 400 are retried in a simpler form, and the app says so when Discogs is skipped for lack of a token.
+**Fixed in 1.5.0:** crashes when opening Settings or tapping a track. Tapping a track now plays or stops it; the pencil edits it. MusicBrainz disc lookups work (they always failed with HTTP 400 before). Rip folders and music zips are named after the disc image by default. The app says so when Discogs is skipped for lack of a token.
 
 **Fixed in 1.4.1:** black-on-black text in dark mode, the hard-to-read title in light mode, and faint small text in both.
 

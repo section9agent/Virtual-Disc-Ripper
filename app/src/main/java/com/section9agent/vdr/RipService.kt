@@ -131,7 +131,7 @@ class RipService : Service() {
         if (tree == null) { set(RipState.Done("Choose an output folder in Settings first", false)); return }
         if (scan == null || scan.items.none { it.selected }) { set(RipState.Done("Nothing selected", false)); return }
         cancelRequested.remove(d.id)
-        val name = "Game Music/" + com.section9agent.vdr.engine.game.GamePack.suggestedName(scan, d.imageName)
+        val name = "Game Music/" + com.section9agent.vdr.engine.game.GamePack.suggestedName(d.imageName)
         set(RipState.Running(0f, "Zipping…"))
         var last = 0L
         try {

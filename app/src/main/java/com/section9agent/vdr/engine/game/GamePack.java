@@ -28,11 +28,10 @@ public final class GamePack {
     public static final String FORMAT = "digideck-gamepack";
     public static final int VERSION = 1;
 
-    public static String suggestedName(GameScanner.Result r, String imageName) {
-        String t = r.title == null || r.title.isEmpty() ? imageName.replaceAll("\\.[^.]+$", "") : r.title;
-        String s = r.serial == null || r.serial.isEmpty() ? "" : " [" + r.serial + "]";
-        String sys = r.system.label;
-        return (t + s + " (" + sys + ")").replaceAll("[\\\\/:*?\"<>|]", "_") + ".zip";
+    /** Zip name: the disc image's own name. */
+    public static String suggestedName(String imageName) {
+        String t = com.section9agent.vdr.engine.FileNaming.imageBase(imageName).replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        return (t.isEmpty() ? "Game music" : t) + ".zip";
     }
 
     public static void write(Disc disc, GameScanner.Result r, String imageName, String appVersion, OutputStream out,

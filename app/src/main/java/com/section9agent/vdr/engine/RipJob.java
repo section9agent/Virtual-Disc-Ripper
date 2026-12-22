@@ -57,6 +57,9 @@ public final class RipJob {
         this.tags = tags;
         this.album = album;
         this.opt = opt;
+        String image = FileNaming.imageBase(disc.imageName);
+        album.imageName = image;
+        for (Tags t : tags) t.imageName = image;
     }
 
     private static String mime(AudioEncoder.Format f) {
@@ -158,9 +161,9 @@ public final class RipJob {
     }
 
     private static String baseName(Tags album) {
+        if (album.album == null) return FileNaming.cleanPart(album.imageName);
         String a = album.albumArtist != null ? album.albumArtist : (album.artist != null ? album.artist : "Unknown Artist");
-        String t = album.album != null ? album.album : "Unknown Album";
-        return FileNaming.cleanPart(a + " - " + t);
+        return FileNaming.cleanPart(a + " - " + album.album);
     }
 
     private static String parent(String path) {

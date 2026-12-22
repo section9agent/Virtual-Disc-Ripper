@@ -35,8 +35,8 @@ class Prefs(context: Context) {
     var writeLog by mutableStateOf(sp.getBoolean("writeLog", true))
     var saveCover by mutableStateOf(sp.getBoolean("saveCover", true))
     var embedCover by mutableStateOf(sp.getBoolean("embedCover", true))
-    var template by mutableStateOf(str("template", FileNaming.DEFAULT_TEMPLATE))
-    var imageTemplate by mutableStateOf(str("imageTemplate", FileNaming.DEFAULT_IMAGE_TEMPLATE))
+    var template by mutableStateOf(str("template", FileNaming.DEFAULT_TEMPLATE).let { if (it == FileNaming.OLD_TEMPLATE) FileNaming.DEFAULT_TEMPLATE else it })
+    var imageTemplate by mutableStateOf(str("imageTemplate", FileNaming.DEFAULT_IMAGE_TEMPLATE).let { if (it == FileNaming.OLD_IMAGE_TEMPLATE) FileNaming.DEFAULT_IMAGE_TEMPLATE else it })
     var autoLookup by mutableStateOf(sp.getBoolean("autoLookup", true))
     var autoAccurateRip by mutableStateOf(sp.getBoolean("autoAR", false))
 

@@ -102,7 +102,7 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             OutlinedTextField(p.template, { p.template = it; p.save() }, label = { Text("File names (per track)") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(p.imageTemplate, { p.imageTemplate = it; p.save() }, label = { Text("File name (one-file rips)") }, modifier = Modifier.fillMaxWidth())
-            Text("Fields: %albumartist% %artist% %album% %title% %tracknumber% %discnumber% %year% %genre% %label% %catalog%. Use / for folders.",
+            Text("Fields: %image% (the disc image's name) %albumartist% %artist% %album% %title% %tracknumber% %discnumber% %year% %genre% %label% %catalog%. Use / for folders.",
                 color = Neon.Muted, fontSize = 12.sp)
             OutlinedButton(onClick = { p.template = FileNaming.DEFAULT_TEMPLATE; p.imageTemplate = FileNaming.DEFAULT_IMAGE_TEMPLATE; p.save() }) { Text("Reset names") }
         }

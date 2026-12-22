@@ -6,12 +6,23 @@ import java.util.Locale;
 public final class FileNaming {
     private FileNaming() {}
 
-    public static final String DEFAULT_TEMPLATE = "%albumartist%/%album% (%year%)/%tracknumber% - %title%";
-    public static final String DEFAULT_IMAGE_TEMPLATE = "%albumartist%/%album% (%year%)/%albumartist% - %album%";
+    public static final String DEFAULT_TEMPLATE = "%image%/%tracknumber% - %title%";
+    public static final String DEFAULT_IMAGE_TEMPLATE = "%image%/%image%";
+    /** Defaults before 1.5; saved settings still holding these move to the new ones. */
+    public static final String OLD_TEMPLATE = "%albumartist%/%album% (%year%)/%tracknumber% - %title%";
+    public static final String OLD_IMAGE_TEMPLATE = "%albumartist%/%album% (%year%)/%albumartist% - %album%";
+
+    /** Image file name without its extension. */
+    public static String imageBase(String imageName) {
+        if (imageName == null) return "";
+        String s = imageName.substring(Math.max(imageName.lastIndexOf('/'), imageName.lastIndexOf('\\')) + 1);
+        return s.replaceAll("\\.[A-Za-z0-9]{1,4}$", "");
+    }
 
     public static String apply(String template, Tags t) {
         String year = t.date != null && t.date.length() >= 4 ? t.date.substring(0, 4) : (t.date == null ? "" : t.date);
         String s = template;
+        s = rep(s, "%image%", nz(t.imageName, nz(t.album, "Disc")));
         s = rep(s, "%albumartist%", nz(t.albumArtist, nz(t.artist, "Unknown Artist")));
         s = rep(s, "%artist%", nz(t.artist, nz(t.albumArtist, "Unknown Artist")));
         s = rep(s, "%album%", nz(t.album, "Unknown Album"));

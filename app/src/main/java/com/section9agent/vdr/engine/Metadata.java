@@ -36,8 +36,8 @@ public final class Metadata {
     public static List<AlbumInfo> musicBrainzByDisc(DiscIds ids, int audioTracks) throws IOException {
         mbThrottle();
         String base = MB + "discid/" + ids.musicBrainz + "?toc=" + ids.musicBrainzToc + "&cdstubs=no&fmt=json&inc=";
-        // Disc IDs come back with this lookup anyway, so "discids" isn't asked for; if the server still
-        // refuses the request, ask again for just the essentials.
+        // "discids" isn't an accepted option for this lookup (HTTP 400) and comes back anyway. If the server
+        // ever refuses another option, ask again for just the essentials.
         Http.Response r = Http.get(base + MB_INC.replace("+discids", ""));
         if (r.code == 400) {
             mbThrottle();
