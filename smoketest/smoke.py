@@ -18,6 +18,15 @@ def shot(name):
     shot_no += 1
     open(f'{OUT}/{shot_no:02d}-{name}.png', 'wb').write(adb('exec-out', 'screencap', '-p', binary=True))
 
+def push(name, folder):
+    # Right after boot the emulator's storage may not be ready and copies vanish: check, and retry
+    want = os.path.getsize(f'{tmp}/{name}')
+    for _ in range(30):
+        sh(f'mkdir -p {folder}'); adb('push', f'{tmp}/{name}', f'{folder}/{name}'); time.sleep(1)
+        if sh(f'stat -c %s {folder}/{name}').strip() == str(want): return
+        time.sleep(3)
+    sys.exit(f'Emulator storage never became ready ({name})')
+
 def nodes():
     for _ in range(4):
         sh('rm -f /sdcard/ui.xml'); sh('uiautomator dump /sdcard/ui.xml')
@@ -82,8 +91,6 @@ cue = 'PERFORMER "Smoke Artist"\nTITLE "Chrono Trigger Original Sound Version"\n
 for i, n in enumerate(('Alpha song', 'Beta song', 'Gamma song')):
     cue += f'  TRACK {i+1:02d} AUDIO\n    TITLE "{n}"\n    INDEX 01 00:{20*i:02d}:00\n'
 open(f'{tmp}/smoke.cue', 'w').write(cue)
-sh('mkdir -p /sdcard/Download/SmokeTest')
-for f in ('smoke.bin', 'smoke.cue'): adb('push', f'{tmp}/{f}', f'/sdcard/Download/SmokeTest/{f}')
 
 import zipfile, zlib
 def png(w, h):   # sunset gradient with a disc
@@ -91,10 +98,12 @@ def png(w, h):   # sunset gradient with a disc
     ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(rows)) + ch(b'IEND', b'')
 open(f'{tmp}/smokecover.png', 'wb').write(png(900, 600))
-sh('mkdir -p /sdcard/Pictures'); adb('push', f'{tmp}/smokecover.png', '/sdcard/Pictures/smokecover.png')
+def push_all():
+    for f in ('smoke.bin', 'smoke.cue', 'xatest.bin', 'xatest.cue'): push(f, '/sdcard/Download/SmokeTest')
+    push('smokecover.png', '/sdcard/Pictures')
+push_all(); time.sleep(10); push_all()   # twice: a late storage mount can still hide the first copies
 sh('content call --uri content://media --method scan_volume --arg external_primary')
 zipfile.ZipFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xatest.zip')).extractall(tmp)  # XA files with 5 songs each
-for f in ('xatest.bin', 'xatest.cue'): adb('push', f'{tmp}/{f}', f'/sdcard/Download/SmokeTest/{f}')
 
 sh('wm size 1080x2340'); sh('wm density 450')   # Galaxy S Ultra default resolution
 sh('settings put global hidden_api_policy 1')
