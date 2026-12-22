@@ -14,8 +14,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -75,13 +75,33 @@ jobs:
           name: VirtualDiscRipper-${{ steps.ver.outputs.version }}
           path: out/*
 
+  # Taps through the APK on an emulator; no release is made if it crashes
+  smoke:
+    needs: apk
+    permissions:
+      contents: write
+    uses: ./.github/workflows/smoke-test.yml
+    with:
+      artifact: VirtualDiscRipper-${{ needs.apk.outputs.version }}
+
+  release:
+    needs: [apk, smoke]
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: VirtualDiscRipper-${{ needs.apk.outputs.version }}
+          path: out
       - name: Create draft release (or add to it)
-        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          TAG: v${{ steps.ver.outputs.version }}
+          TAG: v${{ needs.apk.outputs.version }}
         run: |
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --repo "$REPO" --clobber

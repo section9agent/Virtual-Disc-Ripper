@@ -1,6 +1,7 @@
 package com.section9agent.vdr.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -156,7 +157,7 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = d.gameSelected.getOrElse(i) { false }, onCheckedChange = { v -> d.gameSelected[i] = v },
                                 colors = CheckboxDefaults.colors(checkedColor = Neon.Pink))
-                            Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                            Column(Modifier.weight(1f).clickable { pl.toggleGame(d, i, it, ctx.cacheDir) }.padding(vertical = 8.dp)) {
                                 Text(it.path, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                                 Text(it.describe(), color = Neon.Muted, fontSize = 12.sp)
                             }

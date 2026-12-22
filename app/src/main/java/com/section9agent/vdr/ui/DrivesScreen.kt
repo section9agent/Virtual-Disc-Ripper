@@ -261,7 +261,7 @@ private fun TrackItem(app: VdrApp, d: Drive, r: TrackRow, onEdit: () -> Unit) {
             Checkbox(checked = r.selected && t.audio, onCheckedChange = { r.selected = it }, enabled = t.audio,
                 colors = CheckboxDefaults.colors(checkedColor = Neon.Pink))
             Text("%02d".format(t.number), style = Mono, color = Neon.Cyan, modifier = Modifier.width(24.dp))
-            Column(Modifier.weight(1f).clickable(enabled = t.audio, onClick = onEdit).padding(horizontal = 6.dp)) {
+            Column(Modifier.weight(1f).clickable(enabled = t.audio) { app.player.toggle(d, r) }.padding(horizontal = 6.dp, vertical = 6.dp)) {
                 if (t.audio) {
                     Text(r.title.ifBlank { "Track %02d".format(t.number) }, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                     val sub = buildList {
@@ -277,8 +277,13 @@ private fun TrackItem(app: VdrApp, d: Drive, r: TrackRow, onEdit: () -> Unit) {
                 }
             }
             Text(Msf.clock(Ripper.range(d.disc, t, Ripper.GapMode.APPEND).sectors()), style = Mono, color = Neon.Muted)
-            if (t.audio) IconButton(onClick = { app.player.toggle(d, r) }) {
-                Icon(if (playing) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (playing) "Stop" else "Play", tint = Neon.Cyan)
+            if (t.audio) {
+                IconButton(onClick = onEdit, modifier = Modifier.width(40.dp)) {
+                    Icon(Icons.Filled.Edit, "Edit track", tint = Neon.Muted, modifier = Modifier.size(18.dp))
+                }
+                IconButton(onClick = { app.player.toggle(d, r) }, modifier = Modifier.width(44.dp)) {
+                    Icon(if (playing) Icons.Filled.Stop else Icons.Filled.PlayArrow, if (playing) "Stop" else "Play", tint = Neon.Cyan)
+                }
             } else Spacer(Modifier.width(48.dp))
         }
     }

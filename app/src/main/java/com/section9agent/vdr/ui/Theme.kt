@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -158,7 +159,7 @@ val Mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp)
 
 private val type = Typography().let { t ->
     t.copy(
-        bodyLarge = t.bodyLarge.copy(lineHeight = 1.35.em),
+        // Keep every size here in sp: text fields animate between these styles and crash on mixed units
         titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.3.sp),
         labelSmall = t.labelSmall.copy(fontFamily = FontFamily.Monospace)
     )
@@ -193,7 +194,11 @@ fun VdrTheme(dark: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = type) {
             // Without this, text and icons that don't name a colour fall back to black
-            CompositionLocalProvider(LocalContentColor provides p.text, content = content)
+            CompositionLocalProvider(
+                LocalContentColor provides p.text,
+                LocalTextStyle provides type.bodyLarge.copy(lineHeight = 1.35.em), // follows each text's own size
+                content = content
+            )
         }
     }
 }
