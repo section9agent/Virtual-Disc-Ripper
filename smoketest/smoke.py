@@ -98,12 +98,12 @@ def png(w, h):   # sunset gradient with a disc
     ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(rows)) + ch(b'IEND', b'')
 open(f'{tmp}/smokecover.png', 'wb').write(png(900, 600))
+zipfile.ZipFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xatest.zip')).extractall(tmp)  # XA files with 5 songs each
 def push_all():
     for f in ('smoke.bin', 'smoke.cue', 'xatest.bin', 'xatest.cue'): push(f, '/sdcard/Download/SmokeTest')
     push('smokecover.png', '/sdcard/Pictures')
 push_all(); time.sleep(10); push_all()   # twice: a late storage mount can still hide the first copies
 sh('content call --uri content://media --method scan_volume --arg external_primary')
-zipfile.ZipFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xatest.zip')).extractall(tmp)  # XA files with 5 songs each
 
 sh('wm size 1080x2340'); sh('wm density 450')   # Galaxy S Ultra default resolution
 sh('settings put global hidden_api_policy 1')
