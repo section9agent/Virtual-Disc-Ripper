@@ -49,6 +49,9 @@ class Player {
     var gameEntries by mutableIntStateOf(0)
     var gameLabel by mutableStateOf("")
     var gameLoading by mutableStateOf(false)
+    data class SongLabel(val name: String, val seconds: Double)
+    /** Songs found inside an archive or sound bank, per item, once it has been opened. (XA songs are known from the scan.) */
+    val gameSongs = androidx.compose.runtime.mutableStateMapOf<String, List<SongLabel>>()
     /** Last preview problem per item index (e.g. a format vgmstream can't play). */
     val gameErrors = androidx.compose.runtime.mutableStateMapOf<String, String>()
 
@@ -77,6 +80,7 @@ class Player {
                 if (list.isEmpty()) throw java.io.IOException("Nothing playable inside")
                 val p = list[entry.coerceIn(0, list.size - 1)]
                 gameEntries = list.size
+                if (list.size > 1) gameSongs[key] = list.map { SongLabel(it.label, it.seconds) }
                 if (p.cdda) {
                     gameLabel = "CD audio · 44100 Hz stereo"
                     gameLoading = false
@@ -93,8 +97,8 @@ class Player {
                         position = (lba - p.lba).toFloat() / p.sectors.coerceAtLeast(1)
                     }
                 } else {
-                    Vgm.open(p.file!!.absolutePath, 0).use { v ->
-                        gameLabel = (if (list.size > 1) p.label.substringAfter(" — ") + " · " else "") + v.describe()
+                    Vgm.open(p.file!!.absolutePath, p.subsong).use { v ->
+                        gameLabel = (if (list.size > 1) p.label + " · " else "") + v.describe()
                         gameLoading = false
                         at = track(v.sampleRate, v.channels)
                         at!!.play()

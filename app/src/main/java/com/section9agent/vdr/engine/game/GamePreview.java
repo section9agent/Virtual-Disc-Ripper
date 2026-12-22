@@ -25,8 +25,17 @@ public final class GamePreview {
         public final String label;
         public final boolean cdda;
         public final int lba, sectors; // for CD audio, played straight from the disc
-        Playable(File f, String label) { this.file = f; this.label = label; this.cdda = false; this.lba = 0; this.sectors = 0; }
-        Playable(int lba, int sectors, String label) { this.file = null; this.label = label; this.cdda = true; this.lba = lba; this.sectors = sectors; }
+        public final int subsong;      // song number inside the file for vgmstream (0 = the only one)
+        public final double seconds;   // 0 when not known yet
+        Playable(File f, String label) { this(f, label, 0, 0); }
+        Playable(File f, String label, int subsong, double seconds) {
+            this.file = f; this.label = label; this.cdda = false; this.lba = 0; this.sectors = 0;
+            this.subsong = subsong; this.seconds = seconds;
+        }
+        Playable(int lba, int sectors, String label) {
+            this.file = null; this.label = label; this.cdda = true; this.lba = lba; this.sectors = sectors;
+            this.subsong = 0; this.seconds = sectors / 75.0;
+        }
     }
 
     /** Copies one item to out exactly as it is written into the zip. */
@@ -62,11 +71,16 @@ public final class GamePreview {
         File dir = new File(cacheDir, "preview");
         dir.mkdirs();
         String name = it.path.substring(it.path.lastIndexOf('/') + 1);
-        File f = new File(dir, Integer.toHexString(it.path.hashCode()) + "_" + name);
+        File f = new File(dir, Integer.toHexString(it.path.hashCode()) + "_" + name
+                + (it.kind == GameScanner.Kind.XA ? ".xa" : "")); // XA often hides behind .BIN, .DA...; vgmstream goes by extension
         if (!f.exists() || f.length() != it.size) {
             try (OutputStream os = new BufferedOutputStream(new FileOutputStream(f), 1 << 16)) {
                 extract(disc, it, os);
             }
+        }
+        if (it.songs.size() > 1) {
+            for (XaSongs.Song s : it.songs) out.add(new Playable(f, "Song " + s.number, s.number, s.seconds()));
+            return out;
         }
         List<long[]> afs = afsEntries(f);
         if (afs != null) {
@@ -92,12 +106,16 @@ public final class GamePreview {
                             }
                         }
                     }
-                    out.add(new Playable(e, name + " — track " + (i + 1) + " of " + afs.size()));
+                    out.add(new Playable(e, "Track " + (i + 1)));
                 }
             }
             return out;
         }
-        out.add(new Playable(f, name));
+        // Sound banks (AWB, CPK, BNK...) also hold several songs
+        int count = 1;
+        try (Vgm v = Vgm.open(f.getAbsolutePath(), 0)) { count = v.subsongCount; } catch (IOException ignored) { }
+        if (count > 1) for (int i = 1; i <= count; i++) out.add(new Playable(f, "Song " + i, i, 0));
+        else out.add(new Playable(f, name));
         return out;
     }
 

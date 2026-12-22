@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.section9agent.vdr.Drive
+import com.section9agent.vdr.Player
 import com.section9agent.vdr.RipService
 import com.section9agent.vdr.RipState
 import com.section9agent.vdr.Saf
@@ -170,15 +171,11 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
                                 Text(pl.gameLabel, color = Neon.Cyan, fontSize = 12.sp, maxLines = 2)
                                 if (pl.gameLoading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp), color = Neon.Pink)
                                 else LinearProgressIndicator(progress = { pl.position }, Modifier.fillMaxWidth().padding(top = 4.dp), color = Neon.Pink)
-                                if (pl.gameEntries > 1) Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(enabled = pl.gameEntry > 0, onClick = { pl.playGame(d, i, it, pl.gameEntry - 1, ctx.cacheDir) }) { Text("◀ Prev") }
-                                    Text("Track ${pl.gameEntry + 1} of ${pl.gameEntries}", fontSize = 12.sp, color = Neon.Muted)
-                                    TextButton(enabled = pl.gameEntry < pl.gameEntries - 1, onClick = { pl.playGame(d, i, it, pl.gameEntry + 1, ctx.cacheDir) }) { Text("Next ▶") }
-                                }
                             }
                         } else if (err != null) {
                             Text(err, color = Neon.Warn, fontSize = 12.sp, modifier = Modifier.padding(start = 14.dp, end = 10.dp, bottom = 8.dp))
                         }
+                        SongList(app, d, i, it, playing)
                     }
                 }
             }
@@ -218,3 +215,38 @@ fun GameMusicScreen(app: VdrApp, onOpenFiles: () -> Unit, onGoLibrary: () -> Uni
         }
     }
 }
+
+/** The songs inside one file (XA, AFS, sound banks): tap any of them to play or stop it. */
+@Composable
+private fun SongList(app: VdrApp, d: Drive, index: Int, item: GameScanner.Item, playing: Boolean) {
+    val pl = app.player
+    val ctx = LocalContext.current
+    val songs = if (item.songs.size > 1) item.songs.map { Player.SongLabel("Song ${it.number}", it.seconds()) }
+        else pl.gameSongs["${d.id}:$index"] ?: return
+    val shown = d.gameOpen[index] ?: if (playing) SONG_ROWS else 0
+    Column(Modifier.padding(start = 14.dp, end = 6.dp, bottom = 8.dp)) {
+        TextButton(onClick = { d.gameOpen[index] = if (shown > 0) 0 else SONG_ROWS }) {
+            Text(if (shown > 0) "▾ Hide songs" else "▸ Show ${songs.size} songs")
+        }
+        songs.take(shown).forEachIndexed { n, song ->
+            val on = playing && pl.gameEntry == n
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(if (on) Neon.Pink.copy(alpha = 0.18f) else Color.Transparent, RoundedCornerShape(10.dp))
+                    .clickable { if (on) pl.stop() else pl.playGame(d, index, item, n, ctx.cacheDir) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(if (on) Icons.Filled.Stop else Icons.Filled.PlayArrow, null, tint = Neon.Cyan, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(song.name, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                if (song.seconds > 0) Text("%d:%02d".format((song.seconds / 60).toInt(), song.seconds.toInt() % 60), style = Mono, color = Neon.Muted)
+            }
+        }
+        if (shown in 1 until songs.size) TextButton(onClick = { d.gameOpen[index] = shown + SONG_ROWS }) {
+            Text("Show more (${songs.size - shown} left)")
+        }
+    }
+}
+
+private const val SONG_ROWS = 40

@@ -82,6 +82,8 @@ class Drive(val id: Int, val letter: Char, val disc: Disc, val resolver: FileRes
     // Game music scan / pack
     var gameScan by mutableStateOf<GameScanner.Result?>(null)
     val gameSelected = mutableStateListOf<Boolean>()
+    /** Which multi-song items show their song list, and how many rows of it. */
+    val gameOpen = androidx.compose.runtime.mutableStateMapOf<Int, Int>()
     var gameBusy by mutableStateOf(false)
     var gameProgress by mutableStateOf(0f)
     var gameMessage by mutableStateOf("")
@@ -221,6 +223,9 @@ class DriveManager(private val app: VdrApp) {
             if (p.gnudb) try {
                 found += Metadata.cddb(d.ids, p)
             } catch (e: Exception) { problems += "CDDB: ${e.message}" }
+            if (p.vgmdb) try {
+                found += Metadata.vgmdbDisc(d.ids, p)
+            } catch (e: Exception) { problems += "VGMdb disc lookup: ${e.message}" }
             // Name searches. With no title in the image, use the file name as a guess.
             val artist = d.albumArtist.ifBlank { null } ?: found.firstOrNull()?.artist
             val album = d.albumTitle.ifBlank { null } ?: found.firstOrNull()?.title ?: Metadata.titleFromFile(d.imageName).ifBlank { null }
@@ -229,7 +234,7 @@ class DriveManager(private val app: VdrApp) {
             } catch (e: Exception) { problems += "MusicBrainz search: ${e.message}" }
             if (p.vgmdb && album != null) try {
                 found += Metadata.vgmdbSearch(album).take(8)
-            } catch (e: Exception) { problems += "VGMdb: ${e.message}" }
+            } catch (e: Exception) { problems += NO_VGMDB_SEARCH }
             if (p.discogs) try {
                 val barcode = d.barcode.ifBlank { null } ?: found.firstOrNull { !it.barcode.isNullOrBlank() }?.barcode
                 val q = listOfNotNull(artist, album).joinToString(" ")
@@ -262,7 +267,7 @@ class DriveManager(private val app: VdrApp) {
         val problems = ArrayList<String>()
         withContext(Dispatchers.IO) {
             if (p.musicBrainz) try { found += Metadata.musicBrainzSearch(artist, album, audioCount) } catch (e: Exception) { problems += "MusicBrainz: ${e.message}" }
-            if (p.vgmdb) try { found += Metadata.vgmdbSearch(album.ifBlank { artist }).take(12) } catch (e: Exception) { problems += "VGMdb: ${e.message}" }
+            if (p.vgmdb) try { found += Metadata.vgmdbSearch(album.ifBlank { artist }).take(12) } catch (e: Exception) { problems += NO_VGMDB_SEARCH }
             if (p.discogs) try { found += Metadata.discogsSearch("$artist $album".trim(), null, p) }
             catch (e: Exception) { problems += if (p.discogsToken.isBlank()) NO_DISCOGS_TOKEN else "Discogs: ${e.message}" }
         }
@@ -354,6 +359,8 @@ class DriveManager(private val app: VdrApp) {
             }
             d.gameScan = r
             d.gameSelected.clear()
+            d.gameOpen.clear()
+            app.player.gameSongs.clear()
             d.gameSelected.addAll(r.items.map { it.selected })
             d.gameMessage = if (r.items.isEmpty()) "No game music found on this disc." else "${r.items.size} audio item(s) found in ${r.filesScanned} files"
         } catch (e: Exception) {
@@ -364,6 +371,7 @@ class DriveManager(private val app: VdrApp) {
     }
 
     companion object {
+        const val NO_VGMDB_SEARCH = "VGMdb name search: the vgmdb.info service isn't answering right now"
         const val NO_DISCOGS_TOKEN = "Discogs: skipped, it needs your free token (Settings → Album info sources)"
 
         fun missingName(e: Throwable): String? = (e as? FileResolver.MissingFileException)?.wantedName

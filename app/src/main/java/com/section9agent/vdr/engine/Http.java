@@ -40,13 +40,15 @@ public final class Http {
     }
 
     /** One attempt only, for services that may be down (so a lookup doesn't stall on retries). */
-    static Response getOnce(String url, String... headers) throws IOException { return once(url, headers); }
+    static Response getOnce(String url, String... headers) throws IOException { return once(url, 8000, headers); }
 
-    private static Response once(String url, String... headers) throws IOException {
+    private static Response once(String url, String... headers) throws IOException { return once(url, 15000, headers); }
+
+    private static Response once(String url, int connectMs, String... headers) throws IOException {
         URL u = new URL(url);
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
         c.setInstanceFollowRedirects(true);
-        c.setConnectTimeout(15000);
+        c.setConnectTimeout(connectMs);
         c.setReadTimeout(30000);
         c.setRequestProperty("User-Agent", userAgent);
         c.setRequestProperty("Accept", "application/json, text/plain, */*");
@@ -56,7 +58,7 @@ public final class Http {
         // follow cross-protocol redirects (http->https) manually
         if (r.code == 301 || r.code == 302 || r.code == 303 || r.code == 307 || r.code == 308) {
             String loc = c.getHeaderField("Location");
-            if (loc != null) return once(new URL(u, loc).toString(), headers);
+            if (loc != null) return once(new URL(u, loc).toString(), connectMs, headers);
         }
         InputStream in = r.code >= 400 ? c.getErrorStream() : c.getInputStream();
         ByteArrayOutputStream bo = new ByteArrayOutputStream();

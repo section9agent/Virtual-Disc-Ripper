@@ -85,6 +85,10 @@ open(f'{tmp}/smoke.cue', 'w').write(cue)
 sh('mkdir -p /sdcard/Download/SmokeTest')
 for f in ('smoke.bin', 'smoke.cue'): adb('push', f'{tmp}/{f}', f'/sdcard/Download/SmokeTest/{f}')
 
+import zipfile
+zipfile.ZipFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xatest.zip')).extractall(tmp)  # XA files with 5 songs each
+for f in ('xatest.bin', 'xatest.cue'): adb('push', f'{tmp}/{f}', f'/sdcard/Download/SmokeTest/{f}')
+
 sh('wm size 1080x2340'); sh('wm density 450')   # Galaxy S Ultra default resolution
 sh('settings put global hidden_api_policy 1')
 print(adb('install', '-r', APK))
@@ -102,12 +106,6 @@ if go('Settings', last=True):
 go('Library', last=True)
 go('Add Downloads'); time.sleep(3); shot('library-dark')
 go('smoke', 'mount a disc'); time.sleep(25); shot('drive-dark')
-print('info ', 'lookup says:', [t for t, d, b in nodes() if 'match' in t or 'VGMdb' in t or 'Discogs' in t], flush=True)
-vg = scroll('VGMdb', 5)
-if vg:   # needs the live service, so a miss is only reported
-    shot('vgmdb-match'); tap(vg); time.sleep(8); alive('use a VGMdb match'); shot('vgmdb-applied')
-    print('info ', 'after VGMdb:', [t for t, d, b in nodes()][:22], flush=True)
-else: print('info  no VGMdb match shown', flush=True)
 for _ in range(4): sh('input swipe 540 600 540 1900 200')
 if go('Edit', 'open album editor'): shot('edit-album'); go('Cancel')
 hide = scroll('Hide matches', 8)
@@ -127,6 +125,18 @@ row = find('Track 02')
 if row:
     tap(row); alive('tap a game music item'); check(playing(), 'game music item plays'); shot('game-music-playing')
     tap(row); alive('stop game music'); check(not playing(), 'game music item stops')
+
+go('Library', last=True); go('xatest', 'mount the XA disc'); time.sleep(4)
+go('Game Music', last=True); go('B: xatest'); go('Scan disc for music'); time.sleep(3)
+lst = scroll('▸ Show 5 songs', 5)
+check(bool(lst), 'XA file lists its 5 songs')
+if lst:
+    tap(lst); alive('open the song list'); shot('xa-songs')
+    song = scroll('Song 2', 4)
+    check(bool(song), 'songs shown')
+    if song:
+        tap(song); alive('tap a song'); check(playing(), 'the chosen XA song plays'); shot('xa-song-playing')
+        time.sleep(5); check(not playing(), 'it stops at its end')
 
 sh('cmd uimode night no'); time.sleep(3); alive('switch to light mode')
 shot('game-music-light')

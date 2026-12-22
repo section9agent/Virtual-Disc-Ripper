@@ -39,6 +39,8 @@ public final class GameScanner {
         public long size;
         public int track;            // CD audio track number
         public boolean selected = true;
+        /** Songs inside an XA/STR file (empty for everything else). */
+        public List<XaSongs.Song> songs = new ArrayList<>();
         public String outName() {
             if (kind == Kind.CDDA) return String.format(Locale.ROOT, "CD Audio/Track %02d.wav", track);
             return path; // same folders and names as on the disc
@@ -46,7 +48,7 @@ public final class GameScanner {
         public String describe() {
             String sz = size >= 1 << 20 ? String.format(Locale.ROOT, "%.1f MB", size / 1048576.0) : (size / 1024) + " KB";
             if (kind == Kind.CDDA) return format + " · " + Msf.clock(sectors) + " · " + sz;
-            return format + " · " + sz;
+            return format + (songs.size() > 1 ? " · " + songs.size() + " songs" : "") + " · " + sz;
         }
     }
 
@@ -252,6 +254,10 @@ public final class GameScanner {
             it.sectors = e.sectors();
             it.size = xa ? 44 + (long) e.sectors() * Disc.SECTOR : e.size;
             it.format = fmt;
+            if (xa) {
+                if (prog != null) prog.update("Counting songs in " + e.path, (float) i / Math.max(1, n));
+                it.songs = XaSongs.read(disc, it.lba, it.sectors, prog);
+            }
             it.selected = cat == Category.MUSIC;
             r.items.add(it);
         }

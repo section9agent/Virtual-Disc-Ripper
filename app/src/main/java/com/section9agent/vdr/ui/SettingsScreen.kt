@@ -151,7 +151,7 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
             }
             OutlinedTextField(p.gnudbEmail, { p.gnudbEmail = it.trim(); p.save() }, label = { Text("Your email (GnuDB requires it)") },
                 singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-            Toggle("VGMdb", p.useVgmdb, "Game soundtracks, searched by name (through vgmdb.info)") { p.useVgmdb = it; p.save() }
+            Toggle("VGMdb", p.useVgmdb, "Game soundtracks: by disc (vgmdb.net) and by name (vgmdb.info)") { p.useVgmdb = it; p.save() }
             Toggle("Discogs", p.useDiscogs, "Searches by barcode or name. Needs the free token below") { p.useDiscogs = it; p.save() }
             OutlinedTextField(p.discogsToken, { p.discogsToken = it.trim(); p.save() }, label = { Text("Discogs personal access token") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())

@@ -35,11 +35,21 @@ public final class Metadata {
 
     public static List<AlbumInfo> musicBrainzByDisc(DiscIds ids, int audioTracks) throws IOException {
         mbThrottle();
-        String url = MB + "discid/" + ids.musicBrainz + "?toc=" + ids.musicBrainzToc + "&cdstubs=no&inc=" + MB_INC + "&fmt=json";
-        Http.Response r = Http.get(url);
+        String base = MB + "discid/" + ids.musicBrainz + "?toc=" + ids.musicBrainzToc + "&cdstubs=no&fmt=json&inc=";
+        // Disc IDs come back with this lookup anyway, so "discids" isn't asked for; if the server still
+        // refuses the request, ask again for just the essentials.
+        Http.Response r = Http.get(base + MB_INC.replace("+discids", ""));
+        if (r.code == 400) {
+            mbThrottle();
+            r = Http.get(base + "artist-credits+recordings");
+        }
         List<AlbumInfo> out = new ArrayList<>();
         if (r.code == 404) return out;
-        if (r.code != 200) throw new IOException("MusicBrainz answered HTTP " + r.code);
+        if (r.code != 200) {
+            String why = null;
+            try { why = MiniJson.s(MiniJson.parse(r.text()), "error"); } catch (RuntimeException ignored) { }
+            throw new IOException("answered HTTP " + r.code + (why == null ? "" : " (" + why + ")"));
+        }
         Object root = MiniJson.parse(r.text());
         List<Object> releases = MiniJson.a(root, "releases");
         boolean exact = MiniJson.s(root, "id") != null;
@@ -188,13 +198,22 @@ public final class Metadata {
     public static List<AlbumInfo> cddb(DiscIds ids, Settings s) throws IOException {
         if (s.cddbServer.contains("gnudb") && (s.gnudbEmail == null || !s.gnudbEmail.contains("@")))
             throw new IOException("GnuDB needs your email address (Settings → GnuDB email), or switch the CDDB server to freedb.dbpoweramp.com");
+        return cddb(ids, s, cddbBase(s), "GnuDB");
+    }
+
+    /** VGMdb's own disc lookup: it speaks the CDDB protocol at vgmdb.net/cddb (plain HTTP), no account needed. */
+    public static List<AlbumInfo> vgmdbDisc(DiscIds ids, Settings s) throws IOException {
+        return cddb(ids, s, "http://vgmdb.net/cddb/en", "VGMdb");
+    }
+
+    private static List<AlbumInfo> cddb(DiscIds ids, Settings s, String base, String source) throws IOException {
         StringBuilder q = new StringBuilder();
         q.append(ids.cddbHex()).append('+').append(ids.cddbTrackCount);
         for (int o : ids.cddbOffsets) q.append('+').append(o);
         q.append('+').append(ids.cddbSeconds);
-        String url = cddbBase(s) + "?cmd=cddb+query+" + q + "&hello=" + hello(s) + "&proto=6";
+        String url = base + "?cmd=cddb+query+" + q + "&hello=" + hello(s) + "&proto=6";
         Http.Response r = Http.get(url);
-        if (r.code != 200) throw new IOException("CDDB server answered HTTP " + r.code);
+        if (r.code != 200) throw new IOException("answered HTTP " + r.code);
         String[] lines = r.text().split("\r?\n");
         List<String[]> matches = new ArrayList<>(); // {category, id, "Artist / Title"}
         if (lines.length == 0) return new ArrayList<>();
@@ -213,7 +232,7 @@ public final class Metadata {
         } else if (code == 202) {
             return new ArrayList<>();
         } else {
-            throw new IOException("CDDB: " + first);
+            throw new IOException(first.length() > 120 ? "unexpected answer" : first);
         }
         List<AlbumInfo> out = new ArrayList<>();
         Map<String, Boolean> seen = new LinkedHashMap<>();
@@ -222,11 +241,13 @@ public final class Metadata {
             String key = m[0] + "/" + m[1];
             if (seen.containsKey(key)) continue;
             seen.put(key, true);
-            Http.Response rr = Http.get(cddbBase(s) + "?cmd=cddb+read+" + m[0] + "+" + m[1] + "&hello=" + hello(s) + "&proto=6");
+            Http.Response rr = Http.get(base + "?cmd=cddb+read+" + m[0] + "+" + m[1] + "&hello=" + hello(s) + "&proto=6");
             if (rr.code != 200) continue;
             AlbumInfo a = parseXmcd(rr.text(), m[0], m[1]);
             if (a != null) {
                 a.exactMatch = exact;
+                a.source = source;
+                if (source.equals("VGMdb")) a.url = "https://vgmdb.net/";
                 out.add(a);
             }
         }
