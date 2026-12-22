@@ -124,6 +124,7 @@ fun DriveScreen(app: VdrApp, d: Drive) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
     var editAlbum by remember(d.id) { mutableStateOf(false) }
+    var editCover by remember(d.id) { mutableStateOf(false) }
     var editTrack by remember(d.id) { mutableStateOf<TrackRow?>(null) }
     var searchOpen by remember(d.id) { mutableStateOf(false) }
     var menu by remember(d.id) { mutableStateOf(false) }
@@ -135,7 +136,7 @@ fun DriveScreen(app: VdrApp, d: Drive) {
             GlossCard() {
                 Column(Modifier.padding(12.dp)) {
                     Row {
-                        CoverArt(d, Modifier.size(112.dp))
+                        CoverArt(d, Modifier.size(112.dp)) { editCover = true }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(d.albumTitle.ifBlank { "Unknown album" }, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -156,7 +157,7 @@ fun DriveScreen(app: VdrApp, d: Drive) {
                                 DropdownMenuItem(text = { Text(if (d.swapped) "Undo byte-order swap" else "Audio is noise? Swap byte order") },
                                     onClick = { menu = false; scope.launch { app.drives.setSwap(d, !d.swapped) } })
                                 DropdownMenuItem(text = { Text(if (showIds) "Hide disc IDs" else "Show disc IDs") }, onClick = { menu = false; showIds = !showIds })
-                                if (d.cover != null) DropdownMenuItem(text = { Text("Remove cover") }, onClick = { menu = false; d.updateCover(null) })
+                                DropdownMenuItem(text = { Text("Change album art") }, onClick = { menu = false; editCover = true })
                                 DropdownMenuItem(text = { Text("Eject") }, onClick = { menu = false; app.drives.eject(d) })
                             }
                         }
@@ -214,7 +215,8 @@ fun DriveScreen(app: VdrApp, d: Drive) {
         item(key = "rip") { RipPanel(app, d) }
     }
 
-    if (editAlbum) EditAlbumDialog(d) { editAlbum = false }
+    if (editAlbum) EditAlbumDialog(d, onCover = { editCover = true }) { editAlbum = false }
+    if (editCover) CoverDialog(d) { editCover = false }
     editTrack?.let { r -> EditTrackDialog(r) { editTrack = null } }
     if (searchOpen) SearchDialog(d, onDismiss = { searchOpen = false }) { artist, album ->
         searchOpen = false
@@ -223,15 +225,19 @@ fun DriveScreen(app: VdrApp, d: Drive) {
 }
 
 @Composable
-private fun CoverArt(d: Drive, modifier: Modifier) {
+private fun CoverArt(d: Drive, modifier: Modifier, onClick: () -> Unit) {
     val bmp = d.coverBitmap
     Box(
         modifier.clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Neon.Purple, Neon.Bg)))
-            .border(1.dp, Neon.Blue.copy(alpha = 0.5f), RoundedCornerShape(10.dp)),
+            .border(1.dp, Neon.Blue.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+            .clickable(onClickLabel = "Change album art", onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (bmp != null) Image(bmp, "Cover", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else Icon(Icons.Filled.Album, null, tint = Neon.Cyan.copy(alpha = 0.7f), modifier = Modifier.size(64.dp))
+        if (bmp != null) Image(bmp, "Album art", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        else Icon(Icons.Filled.Album, "Add album art", tint = Neon.Cyan.copy(alpha = 0.7f), modifier = Modifier.size(64.dp))
+        Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(5.dp)) {
+            Icon(Icons.Filled.Edit, null, tint = Color.White, modifier = Modifier.size(14.dp))
+        }
     }
 }
 
@@ -371,7 +377,7 @@ fun rememberOutputPicker(app: VdrApp): () -> Unit {
 }
 
 @Composable
-private fun EditAlbumDialog(d: Drive, onDismiss: () -> Unit) {
+private fun EditAlbumDialog(d: Drive, onCover: () -> Unit, onDismiss: () -> Unit) {
     var title by remember { mutableStateOf(d.albumTitle) }
     var artist by remember { mutableStateOf(d.albumArtist) }
     var date by remember { mutableStateOf(d.date) }
@@ -386,6 +392,10 @@ private fun EditAlbumDialog(d: Drive, onDismiss: () -> Unit) {
         title = { Text("Album info") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CoverArt(d, Modifier.size(84.dp), onCover)
+                    TextButton(onClick = onCover) { Text("Change album art") }
+                }
                 OutlinedTextField(title, { title = it }, label = { Text("Album") }, singleLine = true)
                 OutlinedTextField(artist, { artist = it }, label = { Text("Album artist") }, singleLine = true)
                 Row(verticalAlignment = Alignment.CenterVertically) {

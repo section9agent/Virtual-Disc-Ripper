@@ -85,7 +85,14 @@ open(f'{tmp}/smoke.cue', 'w').write(cue)
 sh('mkdir -p /sdcard/Download/SmokeTest')
 for f in ('smoke.bin', 'smoke.cue'): adb('push', f'{tmp}/{f}', f'/sdcard/Download/SmokeTest/{f}')
 
-import zipfile
+import zipfile, zlib
+def png(w, h):   # sunset gradient with a disc
+    rows = b''.join(b'\0' + b''.join(bytes((255, 60 + 150 * y // h, 160 * (h - y) // h) if (x - w/2) ** 2 + (y - h/2) ** 2 > 200 ** 2 else (30, 20, 90)) for x in range(w)) for y in range(h))
+    ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+    return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(rows)) + ch(b'IEND', b'')
+open(f'{tmp}/smokecover.png', 'wb').write(png(900, 600))
+sh('mkdir -p /sdcard/Pictures'); adb('push', f'{tmp}/smokecover.png', '/sdcard/Pictures/smokecover.png')
+sh('content call --uri content://media --method scan_volume --arg external_primary')
 zipfile.ZipFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'xatest.zip')).extractall(tmp)  # XA files with 5 songs each
 for f in ('xatest.bin', 'xatest.cue'): adb('push', f'{tmp}/{f}', f'/sdcard/Download/SmokeTest/{f}')
 
@@ -107,7 +114,16 @@ go('Library', last=True)
 go('Add Downloads'); time.sleep(3); shot('library-dark')
 go('smoke', 'mount a disc'); time.sleep(25); shot('drive-dark')
 for _ in range(4): sh('input swipe 540 600 540 1900 200')
-if go('Edit', 'open album editor'): shot('edit-album'); go('Cancel')
+if go('Edit', 'open album editor'):
+    shot('edit-album')
+    if go('Change album art', 'open the album art editor'):
+        go('Choose picture'); time.sleep(3); shot('picture-picker')
+        if go('smokecover.png', 'pick a picture'):
+            time.sleep(3); check(bool(find('900 × 600 ', 3)), 'picture loaded')
+            go('Crop to square'); time.sleep(2); check(bool(find('600 × 600 ', 3)), 'picture cropped'); shot('cover-editor')
+            go('Save', last=True)
+    go('Cancel', 'close album editor')
+    check(bool(find('Album art')), 'new album art shown'); shot('drive-with-cover')
 hide = scroll('Hide matches', 8)
 if hide: tap(hide)
 row = scroll('01', 6)
