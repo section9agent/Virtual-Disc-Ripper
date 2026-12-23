@@ -295,6 +295,10 @@ class SafOutputFolder(private val ctx: Context, private val treeUri: Uri) : RipJ
     }
 
     override fun describe(): String = Saf.treeName(ctx, treeUri)
+
+    override fun delete(relativePath: String) {
+        runCatching { dirFor(relativePath.substringBeforeLast('/', "")).findFile(relativePath.substringAfterLast('/'))?.delete() }
+    }
 }
 
 class SafOutputFile(private val pfd: ParcelFileDescriptor, private val name: String) : OutputFile {

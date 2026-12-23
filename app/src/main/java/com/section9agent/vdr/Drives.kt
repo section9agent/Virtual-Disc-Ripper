@@ -118,7 +118,7 @@ class Drive(val id: Int, val letter: Char, val disc: Disc, val resolver: FileRes
 
     fun trackTags(rowsToRip: List<TrackRow>): List<Tags> {
         val album = albumTags()
-        val total = disc.audioTracks().size
+        val total = disc.tracks.maxOf { it.number }
         return rowsToRip.map { r ->
             album.copy().also { t ->
                 t.trackNumber = r.track.number
@@ -158,9 +158,9 @@ class Drive(val id: Int, val letter: Char, val disc: Disc, val resolver: FileRes
         mbArtistId = if (a.source == "MusicBrainz") a.artistId else null
         mbReleaseGroupId = if (a.source == "MusicBrainz") a.releaseGroupId else null
         discogsId = if (a.source == "Discogs") a.id else null
-        val audio = rows.filter { it.track.audio }
-        for ((i, r) in audio.withIndex()) {
-            val t = a.tracks.getOrNull(i) ?: continue
+        for (r in rows) {
+            if (!r.track.audio) continue
+            val t = a.trackFor(disc, r.track) ?: continue
             r.title = t.title ?: r.title
             r.artist = t.artist ?: albumArtist
             r.isrc = t.isrc ?: r.isrc
@@ -214,11 +214,12 @@ class DriveManager(private val app: VdrApp) {
         d.lookupBusy = true
         d.lookupMessage = "Looking up…"
         val audioCount = d.disc.audioTracks().size
+        val allCount = d.disc.tracks.size
         val found = ArrayList<AlbumInfo>()
         val problems = ArrayList<String>()
         withContext(Dispatchers.IO) {
             if (p.musicBrainz) try {
-                found += Metadata.musicBrainzByDisc(d.ids, audioCount)
+                found += Metadata.musicBrainzByDisc(d.ids, allCount, audioCount)
             } catch (e: Exception) { problems += "MusicBrainz: ${e.message}" }
             if (p.gnudb) try {
                 found += Metadata.cddb(d.ids, p)
@@ -230,7 +231,7 @@ class DriveManager(private val app: VdrApp) {
             val artist = d.albumArtist.ifBlank { null } ?: found.firstOrNull()?.artist
             val album = d.albumTitle.ifBlank { null } ?: found.firstOrNull()?.title ?: Metadata.titleFromFile(d.imageName).ifBlank { null }
             if (found.isEmpty() && p.musicBrainz && album != null) try {
-                found += Metadata.musicBrainzSearch(artist, album, audioCount)
+                found += Metadata.musicBrainzSearch(artist, album, allCount, audioCount)
             } catch (e: Exception) { problems += "MusicBrainz search: ${e.message}" }
             if (p.vgmdb && album != null) try {
                 found += Metadata.vgmdbSearch(album).take(8)
@@ -263,10 +264,11 @@ class DriveManager(private val app: VdrApp) {
         d.lookupBusy = true
         d.lookupMessage = "Searching…"
         val audioCount = d.disc.audioTracks().size
+        val allCount = d.disc.tracks.size
         val found = ArrayList<AlbumInfo>()
         val problems = ArrayList<String>()
         withContext(Dispatchers.IO) {
-            if (p.musicBrainz) try { found += Metadata.musicBrainzSearch(artist, album, audioCount) } catch (e: Exception) { problems += "MusicBrainz: ${e.message}" }
+            if (p.musicBrainz) try { found += Metadata.musicBrainzSearch(artist, album, allCount, audioCount) } catch (e: Exception) { problems += "MusicBrainz: ${e.message}" }
             if (p.vgmdb) try { found += Metadata.vgmdbSearch(album.ifBlank { artist }).take(12) } catch (e: Exception) { problems += NO_VGMDB_SEARCH }
             if (p.discogs) try { found += Metadata.discogsSearch("$artist $album".trim(), null, p) }
             catch (e: Exception) { problems += if (p.discogsToken.isBlank()) NO_DISCOGS_TOKEN else "Discogs: ${e.message}" }
@@ -283,18 +285,19 @@ class DriveManager(private val app: VdrApp) {
         d.lookupMessage = "Loading ${a.title ?: "release"}…"
         val p = app.prefs.metadataSettings()
         val audioCount = d.disc.audioTracks().size
+        val allCount = d.disc.tracks.size
         try {
             val full = withContext(Dispatchers.IO) {
                 when {
-                    a.source == "MusicBrainz" && a.tracks.isEmpty() -> Metadata.musicBrainzRelease(a.id, d.ids.musicBrainz, audioCount)
-                    a.source == "VGMdb" && a.tracks.isEmpty() -> Metadata.vgmdbAlbum(a.id, audioCount)
-                    a.source == "Discogs" && a.tracks.isEmpty() -> Metadata.discogsRelease(a.id, audioCount, p)
+                    a.source == "MusicBrainz" && a.tracks.isEmpty() -> Metadata.musicBrainzRelease(a.id, d.ids.musicBrainz, allCount, audioCount)
+                    a.source == "VGMdb" && a.tracks.isEmpty() -> Metadata.vgmdbAlbum(a.id, allCount, audioCount)
+                    a.source == "Discogs" && a.tracks.isEmpty() -> Metadata.discogsRelease(a.id, allCount, audioCount, p)
                     else -> a
                 }
             }
             d.apply(full)
-            if (full.tracks.size != audioCount && full.tracks.isNotEmpty())
-                d.lookupMessage = "Note: this release lists ${full.tracks.size} tracks, the image has $audioCount."
+            if (full.tracks.size != allCount && full.tracks.isNotEmpty())
+                d.lookupMessage = "Note: this release lists ${full.tracks.size} tracks, the disc has $allCount. Titles are matched by track number."
             else d.lookupMessage = "Using ${full.source}: ${full.artist ?: ""} – ${full.title ?: ""}"
             val coverUrl = full.coverUrl
             if (coverUrl != null) {

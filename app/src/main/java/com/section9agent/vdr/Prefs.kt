@@ -30,6 +30,8 @@ class Prefs(context: Context) {
 
     var gapMode by mutableStateOf(runCatching { Ripper.GapMode.valueOf(str("gapMode", "APPEND")) }.getOrDefault(Ripper.GapMode.APPEND))
     var ripHtoa by mutableStateOf(sp.getBoolean("ripHtoa", true))
+    /** Put each rip into one zip instead of loose files. */
+    var zipRip by mutableStateOf(sp.getBoolean("zipRip", false))
     var singleFile by mutableStateOf(sp.getBoolean("singleFile", false))
     var writeCue by mutableStateOf(sp.getBoolean("writeCue", true))
     var writeLog by mutableStateOf(sp.getBoolean("writeLog", true))
@@ -59,7 +61,7 @@ class Prefs(context: Context) {
             .putBoolean("fmtFlac", formatFlac).putBoolean("fmtMp3", formatMp3).putBoolean("fmtWav", formatWav)
             .putInt("flacLevel", flacLevel).putBoolean("mp3Vbr", mp3Vbr).putInt("mp3Bitrate", mp3Bitrate)
             .putInt("mp3VbrQ", mp3VbrQuality)
-            .putString("gapMode", gapMode.name).putBoolean("ripHtoa", ripHtoa).putBoolean("singleFile", singleFile)
+            .putString("gapMode", gapMode.name).putBoolean("ripHtoa", ripHtoa).putBoolean("singleFile", singleFile).putBoolean("zipRip", zipRip)
             .putBoolean("writeCue", writeCue).putBoolean("writeLog", writeLog).putBoolean("saveCover", saveCover)
             .putBoolean("embedCover", embedCover).putString("template", template).putString("imageTemplate", imageTemplate)
             .putBoolean("autoLookup", autoLookup).putBoolean("autoAR", autoAccurateRip)

@@ -133,6 +133,7 @@ fun SettingsScreen(app: VdrApp, onCheckUpdate: () -> Unit) {
             }
             Text("\"Append to previous\" is what EAC does by default and keeps albums gapless.", color = Neon.Muted, fontSize = 12.sp)
             Toggle("Rip hidden track one audio", p.ripHtoa, "Audio hidden before track 1 is saved as track 00") { p.ripHtoa = it; p.save() }
+            Toggle("Create a zip", p.zipRip, "Each rip goes into one zip named after the disc image") { p.zipRip = it; p.save() }
             Toggle("Whole disc as one file + cue", p.singleFile) { p.singleFile = it; p.save() }
             Toggle("Write cue sheet", p.writeCue) { p.writeCue = it; p.save() }
             Toggle("Write rip log", p.writeLog, "EAC-style log with CRCs and AccurateRip results") { p.writeLog = it; p.save() }

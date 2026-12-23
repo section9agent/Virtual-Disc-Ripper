@@ -146,6 +146,22 @@ if row:
         tap(row); alive('tap the track again'); check(not playing(), 'tapping it again stops it')
         if go('Edit track'):
             shot('edit-track'); go('Cancel')
+# rip the disc into a zip in Downloads
+go('Settings', last=True); go('Download/Virtual Disc Ripper', 'choose output folder')
+go('Drives', last=True)
+z = scroll('Create a zip', 10)
+check(bool(z), 'zip option shown')
+if z:
+    tap((960, z[1])); alive('turn on zip'); b = scroll('Rip 3 tracks to zip', 3); shot('rip-to-zip')
+    check(bool(b), 'rip button says zip')
+    if b:
+        tap(b); time.sleep(20); alive('rip to zip'); shot('rip-to-zip-done')
+        adb('pull', '/sdcard/Download/Virtual Disc Ripper/smoke.zip', f'{tmp}/got.zip')
+        try: names = zipfile.ZipFile(f'{tmp}/got.zip').namelist(); bad = zipfile.ZipFile(f'{tmp}/got.zip').testzip()
+        except Exception as e: names, bad = [repr(e)], True
+        print('      in the zip:', names, flush=True)
+        check(not bad and sum(n.endswith('.flac') for n in names) == 3, 'zip holds the 3 tracks')
+for _ in range(5): sh('input swipe 540 600 540 1900 200')
 go('Game Music', last=True); go('Scan disc for music'); time.sleep(3); shot('game-music-dark')
 row = find('Track 02')
 if row:

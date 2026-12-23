@@ -316,6 +316,10 @@ private fun RipPanel(app: VdrApp, d: Drive) {
                 Text("One file + cue (whole disc)", modifier = Modifier.weight(1f), fontSize = 14.sp)
                 Switch(checked = p.singleFile, onCheckedChange = { p.singleFile = it; p.save() })
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Create a zip", modifier = Modifier.weight(1f), fontSize = 14.sp)
+                Switch(checked = p.zipRip, onCheckedChange = { p.zipRip = it; p.save() })
+            }
             val gapText = when (p.gapMode) {
                 Ripper.GapMode.APPEND -> "Gaps appended to previous track"
                 Ripper.GapMode.PREPEND -> "Gaps at start of each track"
@@ -349,7 +353,7 @@ private fun RipPanel(app: VdrApp, d: Drive) {
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         color = Neon.Pink
                     ) {
-                        Text(if (p.singleFile) "Rip disc to one file" else "Rip $n track${if (n == 1) "" else "s"}", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text((if (p.singleFile) "Rip disc to one file" else "Rip $n track${if (n == 1) "" else "s"}") + if (p.zipRip) " to zip" else "", fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

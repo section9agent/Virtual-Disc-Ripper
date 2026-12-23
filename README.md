@@ -31,6 +31,7 @@ Android 11+ won't let the system folder picker choose the **Downloads** folder. 
 * Gap handling: append to previous (EAC default), start of track, or leave out
 * Hidden track one audio (pregap before track 1) saved as track 00
 * Whole disc as one file + cue sheet
+* Optionally everything in one zip named after the disc image
 * Cue sheet and EAC-style log (CRC per track, AccurateRip results) next to the files
 * Rips run in a background service, so you can leave the app
 

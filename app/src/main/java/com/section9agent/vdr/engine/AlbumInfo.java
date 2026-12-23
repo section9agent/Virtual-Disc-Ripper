@@ -41,7 +41,7 @@ public final class AlbumInfo {
         a.genre = d.genre;
         a.date = d.date;
         a.barcode = d.catalog;
-        for (Track t : d.audioTracks()) {
+        for (Track t : d.tracks) { // every track, data included, so positions match the disc
             TrackInfo ti = new TrackInfo();
             ti.title = t.title;
             ti.artist = t.performer;
@@ -50,6 +50,15 @@ public final class AlbumInfo {
             a.tracks.add(ti);
         }
         return a;
+    }
+
+    /**
+     * The entry for a disc track. Track 1 of the release is always track 1 of the disc, whether or not it is a data
+     * track: databases list a game disc's data track as track 1 too.
+     */
+    public TrackInfo trackFor(Disc d, Track t) {
+        int i = d.tracks.indexOf(t);
+        return i >= 0 && i < tracks.size() ? tracks.get(i) : null;
     }
 
     public boolean hasAnyText() {

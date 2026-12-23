@@ -2,6 +2,8 @@
 
 Mount CD images as virtual drives on Android and rip them like real CDs.
 
+**New in 1.6.0:** "Create a zip" puts a whole rip into one zip named after the disc image. Looked-up titles now line up on discs with a data track: track 1 is always matched to track 1.
+
 **New in 1.5.1:** change the album art: tap the cover to pick a picture from your phone, paste a link, crop it to a square, or remove it.
 
 **New in 1.5.0:** XA files (and other files holding several songs) list every song inside with its length; tap any song to preview it. Album lookup also searches VGMdb, by disc and by name.

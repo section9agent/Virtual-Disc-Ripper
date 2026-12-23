@@ -33,7 +33,7 @@ public final class Metadata {
     private static final String MB = "https://musicbrainz.org/ws/2/";
     private static final String MB_INC = "artist-credits+recordings+labels+release-groups+isrcs+discids";
 
-    public static List<AlbumInfo> musicBrainzByDisc(DiscIds ids, int audioTracks) throws IOException {
+    public static List<AlbumInfo> musicBrainzByDisc(DiscIds ids, int allTracks, int audioTracks) throws IOException {
         mbThrottle();
         String base = MB + "discid/" + ids.musicBrainz + "?toc=" + ids.musicBrainzToc + "&cdstubs=no&fmt=json&inc=";
         // "discids" isn't an accepted option for this lookup (HTTP 400) and comes back anyway. If the server
@@ -54,7 +54,7 @@ public final class Metadata {
         List<Object> releases = MiniJson.a(root, "releases");
         boolean exact = MiniJson.s(root, "id") != null;
         for (Object rel : releases) {
-            AlbumInfo a = mbRelease(rel, ids.musicBrainz, audioTracks);
+            AlbumInfo a = mbRelease(rel, ids.musicBrainz, allTracks, audioTracks);
             if (a == null) continue;
             a.exactMatch = exact;
             out.add(a);
@@ -63,7 +63,7 @@ public final class Metadata {
     }
 
     /** Text search; results have no tracks until musicBrainzRelease() is called. */
-    public static List<AlbumInfo> musicBrainzSearch(String artist, String album, int audioTracks) throws IOException {
+    public static List<AlbumInfo> musicBrainzSearch(String artist, String album, int allTracks, int audioTracks) throws IOException {
         StringBuilder q = new StringBuilder();
         if (album != null && !album.trim().isEmpty()) q.append("release:\"").append(album.replace("\"", "")).append('"');
         if (artist != null && !artist.trim().isEmpty()) {
@@ -71,7 +71,7 @@ public final class Metadata {
             q.append("artist:\"").append(artist.replace("\"", "")).append('"');
         }
         if (q.length() == 0) return new ArrayList<>();
-        if (audioTracks > 0) q.append(" AND tracks:").append(audioTracks);
+        if (allTracks > 0) q.append(" AND tracks:").append(allTracks == audioTracks ? "" + allTracks : "(" + allTracks + " OR " + audioTracks + ")");
         mbThrottle();
         Http.Response r = Http.get(MB + "release?query=" + Http.enc(q.toString()) + "&limit=15&fmt=json");
         if (r.code != 200) throw new IOException("MusicBrainz search failed (HTTP " + r.code + ")");
@@ -100,11 +100,11 @@ public final class Metadata {
     }
 
     /** Full release (tracks, labels, cover) by MBID. */
-    public static AlbumInfo musicBrainzRelease(String mbid, String discId, int audioTracks) throws IOException {
+    public static AlbumInfo musicBrainzRelease(String mbid, String discId, int allTracks, int audioTracks) throws IOException {
         mbThrottle();
         Http.Response r = Http.get(MB + "release/" + mbid + "?inc=" + MB_INC + "&fmt=json");
         if (r.code != 200) throw new IOException("MusicBrainz release lookup failed (HTTP " + r.code + ")");
-        return mbRelease(MiniJson.parse(r.text()), discId, audioTracks);
+        return mbRelease(MiniJson.parse(r.text()), discId, allTracks, audioTracks);
     }
 
     private static String credit(List<Object> ac) {
@@ -120,7 +120,7 @@ public final class Metadata {
         return s.isEmpty() ? null : s;
     }
 
-    private static AlbumInfo mbRelease(Object rel, String discId, int audioTracks) {
+    private static AlbumInfo mbRelease(Object rel, String discId, int allTracks, int audioTracks) {
         AlbumInfo a = new AlbumInfo();
         a.source = "MusicBrainz";
         a.id = MiniJson.s(rel, "id");
@@ -149,7 +149,9 @@ public final class Metadata {
             for (Object dsc : MiniJson.a(m, "discs"))
                 if (discId != null && discId.equals(MiniJson.s(dsc, "id"))) medium = m;
         }
-        if (medium == null) for (Object m : media) if (MiniJson.n(m, "track-count", -1) == audioTracks) { medium = m; break; }
+        // Which disc of a set: one listing every track first (data track included), else one listing just the audio
+        for (int want : new int[]{allTracks, audioTracks})
+            if (medium == null) for (Object m : media) if (MiniJson.n(m, "track-count", -1) == want) { medium = m; break; }
         if (medium == null && !media.isEmpty()) medium = media.get(0);
         if (medium == null) return null;
         a.discNumber = (int) MiniJson.n(medium, "position", 1);
@@ -348,7 +350,7 @@ public final class Metadata {
         return out;
     }
 
-    public static AlbumInfo discogsRelease(String id, int audioTracks, Settings s) throws IOException {
+    public static AlbumInfo discogsRelease(String id, int allTracks, int audioTracks, Settings s) throws IOException {
         Http.Response r = Http.get(DG + "releases/" + id, dgAuth(s));
         if (r.code != 200) throw new IOException("Discogs release lookup failed (HTTP " + r.code + ")");
         Object rel = MiniJson.parse(r.text());
@@ -386,8 +388,10 @@ public final class Metadata {
         List<String> keys = new ArrayList<>(discs.keySet());
         a.discTotal = Math.max(1, keys.size());
         String pick = keys.isEmpty() ? null : keys.get(0);
-        for (int i = 0; i < keys.size(); i++)
-            if (discs.get(keys.get(i)).size() == audioTracks) { pick = keys.get(i); a.discNumber = i + 1; break; }
+        boolean fits = false;
+        for (int want : new int[]{allTracks, audioTracks})
+            for (int i = 0; i < keys.size() && !fits; i++)
+                if (discs.get(keys.get(i)).size() == want) { pick = keys.get(i); a.discNumber = i + 1; fits = true; }
         if (pick != null) a.tracks.addAll(discs.get(pick));
         a.url = "https://www.discogs.com/release/" + id;
         return a;
@@ -498,8 +502,8 @@ public final class Metadata {
         return out;
     }
 
-    public static AlbumInfo vgmdbAlbum(String id, int audioTracks) throws IOException {
-        return parseVgmdbAlbum(vgmGet("album/" + Http.enc(id) + "?format=json"), id, audioTracks);
+    public static AlbumInfo vgmdbAlbum(String id, int allTracks, int audioTracks) throws IOException {
+        return parseVgmdbAlbum(vgmGet("album/" + Http.enc(id) + "?format=json"), id, allTracks, audioTracks);
     }
 
     private static String vgmPeople(Object root, String key) {
@@ -513,7 +517,7 @@ public final class Metadata {
         return sb.length() == 0 ? null : sb.toString();
     }
 
-    static AlbumInfo parseVgmdbAlbum(Object root, String id, int audioTracks) {
+    static AlbumInfo parseVgmdbAlbum(Object root, String id, int allTracks, int audioTracks) {
         AlbumInfo a = new AlbumInfo();
         a.source = "VGMdb";
         a.id = id;
@@ -533,8 +537,10 @@ public final class Metadata {
         List<Object> discs = MiniJson.a(root, "discs");
         a.discTotal = Math.max(1, discs.size());
         int pick = 0;
-        for (int i = 0; i < discs.size(); i++)
-            if (MiniJson.a(discs.get(i), "tracks").size() == audioTracks) { pick = i; break; }
+        boolean fits = false;
+        for (int want : new int[]{allTracks, audioTracks})
+            for (int i = 0; i < discs.size() && !fits; i++)
+                if (MiniJson.a(discs.get(i), "tracks").size() == want) { pick = i; fits = true; }
         a.discNumber = pick + 1;
         if (!discs.isEmpty()) for (Object t : MiniJson.a(discs.get(pick), "tracks")) {
             AlbumInfo.TrackInfo ti = new AlbumInfo.TrackInfo();

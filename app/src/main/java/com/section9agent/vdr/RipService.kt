@@ -16,6 +16,7 @@ import androidx.core.app.ServiceCompat
 import com.section9agent.vdr.engine.AccurateRip
 import com.section9agent.vdr.engine.Ripper
 import com.section9agent.vdr.engine.RipJob
+import com.section9agent.vdr.engine.ZipFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -88,8 +89,11 @@ class RipService : Service() {
         cancelRequested.remove(d.id)
         setState(d, RipState.Running(0f, "Starting…"))
         var lastUpdate = 0L
+        var zip: ZipFolder? = null
         try {
-            val out = Storage.outputFolder(this, tree)
+            val folder = Storage.outputFolder(this, tree)
+            zip = if (prefs.zipRip) ZipFolder(folder, d.imageName, cacheDir) else null
+            val out = zip ?: folder
             job.run(out, object : Ripper.Listener {
                 override fun progress(done: Long, total: Long) {
                     val now = System.currentTimeMillis()
@@ -103,6 +107,7 @@ class RipService : Service() {
                 }
                 override fun cancelled() = cancelRequested.contains(d.id)
             })
+            zip?.finish()
             val bad = job.outcomes.count { it.result == null }
             withContext(Dispatchers.Main) {
                 for (o in job.outcomes) {
@@ -111,7 +116,8 @@ class RipService : Service() {
                     row.status = o.result?.let { "CRC %08X".format(it.crc32) + ar } ?: ("Error: " + o.error)
                 }
             }
-            val msg = if (bad == 0) "Done — ${job.outcomes.size} file(s) saved to ${out.describe()}" else "$bad file(s) failed — see the log"
+            val msg = if (bad == 0 && zip != null) "Done — saved ${zip?.zipName()} to ${out.describe()}"
+                else if (bad == 0) "Done — ${job.outcomes.size} file(s) saved to ${out.describe()}" else "$bad file(s) failed — see the log"
             setState(d, RipState.Done(msg, bad == 0))
             notifyDone(msg)
         } catch (e: java.io.InterruptedIOException) {
@@ -119,6 +125,8 @@ class RipService : Service() {
         } catch (e: Exception) {
             setState(d, RipState.Done("Rip failed: ${e.message}", false))
             notifyDone("Rip failed: ${e.message}")
+        } finally {
+            zip?.close()
         }
     }
 

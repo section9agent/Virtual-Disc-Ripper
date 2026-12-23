@@ -18,6 +18,8 @@ public final class RipJob {
         OutputFile create(String relativePath, String mime) throws IOException;
         void writeBytes(String relativePath, String mime, byte[] data) throws IOException;
         String describe();
+        /** Removes a file made with create(), if possible. */
+        default void delete(String relativePath) { }
     }
 
     public static final class Options {
@@ -294,6 +296,7 @@ public final class RipJob {
                 java.nio.file.Files.write(f.toPath(), data);
             }
             @Override public String describe() { return root.getAbsolutePath(); }
+            @Override public void delete(String rel) { new File(root, rel).delete(); }
         };
     }
 }
